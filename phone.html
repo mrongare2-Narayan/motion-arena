@@ -44,10 +44,10 @@ body.dim #dimOverlay{display:flex}
   <div id="st" class="mut">…</div>
   <button id="camStart" style="display:none;margin-top:10px;font-size:20px;padding:14px 20px">📷 Start camera / कैमरा चालू करो</button>
   <div class="row hideDim">
-    <button class="sec" id="fpsBtn">⚡ Smooth 30 fps</button>
-    <button class="sec" id="numBtn">👥 2 players</button>
+    <button class="sec" id="fpsBtn">⚡ Max fps</button>
+    <button class="sec" id="aiBtn">🎯 AI: Auto</button>
   </div>
-  <div class="mut hideDim">Phone garam ho ya ruk-ruk ke chale to <b>🔋 Saver</b> aur <b>👤 1 player</b> chuno. / If the phone gets hot or lags, choose Saver and 1 player.</div>
+  <div class="mut hideDim">AI Auto = accurate model, full camera speed. Phone garam ho ya ruk-ruk ke chale to <b>🔋 Saver</b> aur <b>AI: Fast</b> chuno. 1 ya 2 players TV par game se pehle chuno.</div>
   <div class="card hideDim">
     <b>👤 Player names / खिलाड़ियों के नाम</b>
     <div class="names" style="margin-top:8px">
@@ -81,24 +81,28 @@ body.dim #dimOverlay{display:flex}
 <div id="dimOverlay">Camera is running • tap to wake<br>कैमरा चालू है</div>
 <script src="lib/peerjs.min.js"></script>
 <script type="module">
-import { startCamera, createTracker, pack, drawPreview } from './js/pose.js';
+import { startCamera, createTracker, pack, drawPreview, sampleColors, camInfo } from './js/pose.js';
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
 const video = document.createElement('video'); video.setAttribute('playsinline', ''); video.muted = true;
 const pv = $('pv');
 let facing = 'user', tracker = null, conn = null, peer = null, gameName = '', last = [];
-let looping = false, maxFps = +(ls.get('ma_fps') || 30), nPoses = +(ls.get('ma_np') || 2);
+// Up to 3 people are detected so the TV can tell the player apart from someone walking past.
+// maxFps 60 = use every frame the camera gives; 30 = battery saver.
+let looping = false, maxFps = +(ls.get('ma_fps2') || 60), aiPref = ls.get('ma_model') || 'auto', camStr = '';
+const nPoses = 3;
 $('code').value = Q.get('code') || ls.get('ma_phone_code') || '';
 const setSt = (s, cls = '') => { $('st').textContent = s; $('st').className = cls || 'mut'; };
 const setCam = (s, cls = '') => { $('cst').textContent = '📷 ' + s; $('cst').className = cls; $('badge').textContent = s; };
 let camOn = false;
-const showOpts = () => { $('fpsBtn').textContent = maxFps >= 30 ? '⚡ Smooth 30 fps' : '🔋 Saver 20 fps'; $('numBtn').textContent = nPoses === 2 ? '👥 2 players' : '👤 1 player'; };
+const AIL = { auto: '🎯 AI: Auto', lite: '🎯 AI: Fast', full: '🎯 AI: Accurate', heavy: '🎯 AI: Max' };
+const showOpts = () => { $('fpsBtn').textContent = maxFps >= 60 ? '⚡ Max fps' : '🔋 Saver 30 fps'; $('aiBtn').textContent = AIL[aiPref] || AIL.auto; };
 showOpts();
 
 async function initCam() {
   try {
-    await startCamera(video, facing);
+    const stream = await startCamera(video, facing); camStr = camInfo(stream, video);
     const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
     pv.width = 480; pv.height = Math.round(480 * vh / vw); pv.style.aspectRatio = vw + '/' + vh;
     camOn = true; $('bigStart').style.display = 'none'; startBtn.style.display = 'none';
@@ -112,28 +116,31 @@ async function init() {
     setCam('Camera: starting… कैमरा चालू हो रहा है');
     if (!camOn) await initCam();
     if (!looping) { looping = true; schedule(); } // show the live picture right away, even while the AI loads
-    if (!tracker) tracker = await createTracker(nPoses, (s) => setCam(s));
+    if (!tracker) tracker = await createTracker(nPoses, (s) => setCam(s), aiPref);
     setCam('Camera + AI ready ✓ कैमरा तैयार', 'ok');
     wake();
   } finally { starting = false; }
 }
 // If nothing shows in 7 s, offer a big tap button (some phones only allow the camera after a tap).
 setTimeout(() => { if (!camOn) { $('bigStart').style.display = 'block'; startBtn.style.display = 'inline-block'; setCam('Camera not started – tap “Start camera”. कैमरा बटन दबाओ', 'bad'); } }, 7000);
-// The AI runs once per NEW camera frame (max 30 or 20 per second) – never more often than the camera delivers,
-// so the phone doesn't burn CPU re-checking the same picture (that was the cause of heating & hangs).
+// The AI runs once per NEW camera frame (all of them – up to 60 per second – or 30 in Saver mode). Never more often
+// than the camera delivers, so the phone doesn't burn CPU re-checking the same picture (that was the cause of heating & hangs).
 let lastVidT = -1, lastDet = 0, detMs = 0, frames = 0, fps = 0, fpsT = performance.now(), preT = 0, badgeT = 0, dimmed = false;
 function schedule() { if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(tick); else requestAnimationFrame(tick); }
 function tick() {
   const t = performance.now();
   if (video.readyState >= 2 && video.currentTime !== lastVidT && t - lastDet >= 1000 / maxFps - 5) {
     lastVidT = video.currentTime; lastDet = t;
-    if (tracker) { try { const r = tracker.detect(video); if (r) last = pack(r); } catch (e) { console.warn(e); } }
+    if (tracker) { try { const r = tracker.detect(video); if (r) last = pack(r, sampleColors(video, r)); } catch (e) { console.warn(e); } }
     detMs = detMs * 0.9 + (performance.now() - t) * 0.1; frames++;
     if (conn && conn.open && !(conn.dataChannel && conn.dataChannel.bufferedAmount > 16384)) { try { conn.send({ t: 'pose', p: last }); } catch (e) { } }
   }
-  if (t - fpsT > 1000) { fps = frames; frames = 0; fpsT = t; }
+  if (t - fpsT > 1000) {
+    fps = Math.round(frames * 1000 / (t - fpsT)); frames = 0; fpsT = t;
+    if (tracker && conn && conn.open) { try { conn.send({ t: 'stats', fps, ms: Math.round(tracker.ms), model: tracker.model + ' ' + tracker.delegate, cam: camStr }); } catch (e) { } }
+  }
   if (!dimmed && t - preT > 80) { preT = t; drawPreview(pv, video, last); }
-  if (tracker && t - badgeT > 500) { badgeT = t; $('badge').textContent = `${conn && conn.open ? '🟢 TV' : '🔴 TV'} · ${last.length} 🧍 · ${fps} fps · AI ${detMs.toFixed(0)} ms${gameName ? ' · ' + gameName : ''}`; }
+  if (tracker && t - badgeT > 500) { badgeT = t; $('badge').textContent = `${conn && conn.open ? '🟢 TV' : '🔴 TV'} · ${last.length} 🧍 · ${fps} fps · AI ${tracker.ms.toFixed(0)} ms (${tracker.model})${gameName ? ' · ' + gameName : ''}`; }
   schedule();
 }
 let retryT = null, lastHb = 0;
@@ -188,8 +195,11 @@ $('nsend').onclick = () => {
   if (!(conn && conn.open)) { $('nst').textContent = 'Connect to the TV first'; return; }
   conn.send({ t: 'names', names: [$('n1').value, $('n2').value] }); $('nst').textContent = 'Sending…';
 };
-$('fpsBtn').onclick = () => { maxFps = maxFps >= 30 ? 20 : 30; ls.set('ma_fps', maxFps); showOpts(); };
-$('numBtn').onclick = async () => { nPoses = nPoses === 2 ? 1 : 2; ls.set('ma_np', nPoses); showOpts(); try { await tracker.setNum(nPoses); } catch (e) { } };
+$('fpsBtn').onclick = () => { maxFps = maxFps >= 60 ? 30 : 60; ls.set('ma_fps2', maxFps); showOpts(); };
+$('aiBtn').onclick = () => {
+  const o = ['auto', 'lite', 'full', 'heavy']; aiPref = o[(o.indexOf(aiPref) + 1) % o.length]; ls.set('ma_model', aiPref); showOpts();
+  if (tracker) tracker.use(aiPref === 'auto' ? 'full' : aiPref);
+};
 $('flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await initCam(); } catch (e) { fail(e); } };
 $('dim').onclick = () => { document.body.classList.add('dim'); dimmed = true; };
 $('dimOverlay').onclick = () => { document.body.classList.remove('dim'); dimmed = false; };

@@ -20,7 +20,7 @@ export function angle(a, b, c) {
 }
 
 // ---------- settings (saved on the TV) ----------
-const DEF = { sens: 1, quality: 'auto', dwell: 1.3, sound: true, voice: true, names: ['Player 1', 'Player 2'] };
+const DEF = { sens: 1, quality: 'auto', dwell: 1.3, sound: true, voice: true, names: ['Player 1', 'Player 2'], debug: false, model: 'auto' };
 export const S = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('ma_settings') || '{}') }; } catch (e) { return { ...DEF }; } })();
 S.hiQ = S.quality !== 'low';
 export function saveSettings() { try { const { hiQ, ...o } = S; localStorage.setItem('ma_settings', JSON.stringify(o)); } catch (e) { } }
@@ -51,6 +51,8 @@ export class Player {
     this.base = null; this.adapt = false;
   }
   get name() { return nameOf(this.i); }
+  // a different person now uses this slot: start fresh (no smoothing/jump baseline carried over from someone else)
+  reset() { this.lm = null; this.lastSeen = -99; this.f = null; this.flt = null; this.vel = {}; this.prevHands = null; this.trail = { l: [], r: [] }; this.base = null; }
   get present() { return this.lm && now() - this.lastSeen < 0.7; }
   // pts: flat ints [x,y,v]*33, x/y in 0..1000 (already mirrored)
   feed(pts) {

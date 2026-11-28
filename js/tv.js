@@ -4,6 +4,7 @@ import { UI, drawCursor, handCursor } from './ui.js';
 import { GAMES } from './games.js';
 import { EX, routine, makePlan, yogaPlan, planSeconds, LEVELS, FOCUS, todayFocus, fitLoad, streak } from './exercise.js';
 import { Dance } from './dance.js';
+import { PlayerTracker } from './tracking.js';
 
 const Q = new URLSearchParams(location.search);
 // Cable mode: phone plugged into the TV with a USB-C → HDMI cable. The phone does camera + AI + game,
@@ -21,7 +22,7 @@ const players = [new Player(0), new Player(1)];
 const fx = new FX();
 const ui = new UI(g);
 let state = 'home', stT = 0, def = null, game = null, ctx = null, active = [], readyT = 0, lastFrame = now(), noBodyT = 0, results = null, skipPair = false;
-let lastSec = 'arena', pickSlot = 0, resetArm = false;
+let lastSec = 'arena', pickSlot = 0, resetArm = false, readyPhase = 'choose', lostT = 0;
 if (CABLE) skipPair = true;
 const best = (() => { try { return JSON.parse(localStorage.getItem('ma_best') || '{}'); } catch (e) { return {}; } })();
 const saveBest = () => { try { localStorage.setItem('ma_best', JSON.stringify(best)); } catch (e) { } };
@@ -48,38 +49,39 @@ const YOGA_BIG = [
 ];
 
 // ---------------- pose input routing ----------------
+// Every camera frame goes through a PlayerTracker (js/tracking.js): it drops half-visible and duplicate bodies,
+// keeps each person on the same player slot, and – once a game starts – ignores anyone who isn't playing.
 const sources = new Map(); // id -> {tp}
-function onPoses(srcId, poses) {
-  const src = sources.get(srcId) || { tp: -99 }; sources.set(srcId, src);
-  if (!poses || !poses.length) return;
-  src.tp = now();
-  const live = [...sources.entries()].filter(([, s]) => now() - s.tp < 2);
-  if (live.length >= 2) { // two phones each seeing someone → one player per phone
-    const slot = live.findIndex(([id]) => id === srcId) % 2; players[slot].feed(poses[0]); return;
-  }
-  const hx = (a) => (a[23 * 3] + a[24 * 3]) / 2000 * W;
-  const ps = poses.slice(0, 2);
-  if (ps.length === 1) {
-    const x = hx(ps[0]);
-    const cand = players.filter(p => p.present);
-    let target = players[0];
-    if (cand.length) target = cand.reduce((b, p) => Math.abs(p.f.cx - x) < Math.abs(b.f.cx - x) ? p : b);
-    target.feed(ps[0]);
-  } else {
-    ps.sort((a, b) => hx(a) - hx(b));
-    let swap = false;
-    const p0 = players[0].present, p1 = players[1].present;
-    if (p0 && p1) {
-      const d0 = Math.abs(players[0].f.cx - hx(ps[0])) + Math.abs(players[1].f.cx - hx(ps[1]));
-      const d1 = Math.abs(players[0].f.cx - hx(ps[1])) + Math.abs(players[1].f.cx - hx(ps[0]));
-      swap = d1 < d0;
-    } else if (p0 || p1) {
-      const k = p0 ? 0 : 1, near = Math.abs(players[k].f.cx - hx(ps[0])) <= Math.abs(players[k].f.cx - hx(ps[1])) ? 0 : 1;
-      swap = (near !== k);
-    }
-    players[0].feed(ps[swap ? 1 : 0]); players[1].feed(ps[swap ? 0 : 1]);
-  }
+const trackers = new Map(); // source id (or 'main') -> PlayerTracker
+let lockK = 0; // 0 = free (menus); 1 or 2 = players fixed for the current game
+function trackerFor(id, n) {
+  let tr = trackers.get(id);
+  if (!tr || tr.n !== n) { tr = new PlayerTracker(n); trackers.set(id, tr); if (lockK) tr._relock = true; }
+  return tr;
 }
+function onPoses(srcId, poses) {
+  const t = now(), src = sources.get(srcId) || { tp: -99 }; sources.set(srcId, src);
+  if (poses && poses.length) src.tp = t;
+  const live = [...sources.entries()].filter(([, s]) => t - s.tp < 2);
+  if (live.length >= 2) { // two phones each seeing someone → one player per phone (each phone follows its own person)
+    const slot = live.findIndex(([id]) => id === srcId) % 2, tr = trackerFor(srcId, 1);
+    if (tr._relock && tr.present(0, t)) { tr._relock = false; tr.lock(1); }
+    for (const o of tr.update(poses, t)) players[slot].feed(o.a);
+    return;
+  }
+  const tr = trackerFor('main', 2);
+  for (const o of tr.update(poses, t)) players[o.slot].feed(o.a);
+}
+const mainTracker = () => trackers.get('main');
+const twoPhones = () => [...sources.values()].filter(s => now() - s.tp < 2).length >= 2;
+// Fix who is playing. Returns false while not enough people are in view.
+function lockPlayers(k) {
+  if (twoPhones()) { lockK = k; trackers.forEach((tr, id) => { if (id !== 'main' && tr.present(0)) tr.lock(1); }); return true; }
+  const tr = mainTracker(); if (!tr) return false;
+  if (!tr.lock(k, (i) => players[i].reset())) return false;
+  lockK = k; return true;
+}
+function unlockPlayers() { lockK = 0; trackers.forEach(tr => { tr.unlock(); tr._relock = false; }); }
 
 // ---------------- connection (phone → TV over WebRTC via PeerJS) ----------------
 let code = null, peer = null, conns = [], netStatus = 'Connecting to internet…', qrImg = null, phoneUrl = '';
@@ -121,6 +123,7 @@ function startPeer() {
       if (!d) return; c._last = now();
       if (d.t === 'pose') onPoses(c.peer, d.p);
       else if (d.t === 'song') { const ok = dance.addSong(d.url, d.title); try { c.send({ t: 'songAck', ok }); } catch (e) { } if (ok && (state === 'home' || state === 'arena')) goDance(); }
+      else if (d.t === 'stats') c._stats = d;
       else if (d.t === 'names' && Array.isArray(d.names)) { setNames(d.names); try { c.send({ t: 'namesAck' }); } catch (e) { } }
     });
     c.on('close', () => { conns = conns.filter(x => x !== c); sources.delete(c.peer); });
@@ -143,16 +146,17 @@ async function startLocalCamera(facing = camFacing) {
   if (camBusy) return; camBusy = true; camFacing = facing;
   // One-device mode: try this device's camera. A TV usually has none – then we simply keep phone pairing (always running).
   try {
-    const { startCamera, createTracker, pack } = await import('./pose.js');
+    const { startCamera, createTracker, pack, sampleColors, camInfo } = await import('./pose.js');
     const video = localVideo || (localVideo = document.createElement('video')); video.setAttribute('playsinline', '');
     camStatus = 'Starting camera…';
-    await startCamera(video, facing);
-    const tr = tracker || (tracker = await createTracker(2, (s) => camStatus = s));
+    const stream = await startCamera(video, facing); localCam = camInfo(stream, video);
+    const tr = tracker || (tracker = await createTracker(3, (s) => { aiMsg = s; if (camStatus !== 'ok') camStatus = s; }, S.model));
     camStatus = 'ok'; localPreview = video; camBusy = false;
     if (camLoop) return; camLoop = true;
     let lastT = -1;
     const loop = () => {
-      if (video.currentTime !== lastT) { lastT = video.currentTime; try { const r = tr.detect(video); if (r) onPoses('local', pack(r)); } catch (e) { console.warn(e); } }
+      // every new camera frame (up to 60 fps) goes through the AI
+      if (video.currentTime !== lastT) { lastT = video.currentTime; localN++; try { const r = tr.detect(video); if (r) onPoses('local', pack(r, sampleColors(video, r))); } catch (e) { console.warn(e); } }
       if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(loop); else setTimeout(loop, 33);
     };
     loop();
@@ -162,19 +166,21 @@ async function startLocalCamera(facing = camFacing) {
     else fx.text('No camera on this device – connect your phone 📱', W / 2, 640, '#ffe066', 30);
   }
 }
-let camStatus = null, localVideo = null, tracker = null, camLoop = false;
+let camStatus = null, localVideo = null, tracker = null, camLoop = false, localCam = '', localN = 0, aiMsg = '';
 async function startSim() {
   const { Sim } = await import('./sim.js'); sim = new Sim(); netStatus = 'sim';
   setInterval(() => { sim.step(1 / 30); onPoses('sim', sim.poses()); }, 33);
 }
 
 // ---------------- navigation ----------------
-function go(s) { state = s; stT = 0; ui.focus = null; ui.lock = Math.max(ui.lock, 0.5); if (['home', 'arena', 'exercise', 'yoga'].includes(s)) { def = null; game = null; players.forEach(p => p.adapt = false); tellPhones({ t: 'hi', game: 'Menu' }); } }
-function startGame(d) {
+function go(s) { state = s; stT = 0; ui.focus = null; ui.lock = Math.max(ui.lock, 0.5); if (['home', 'arena', 'exercise', 'yoga', 'dance'].includes(s)) { def = null; game = null; unlockPlayers(); players.forEach(p => p.adapt = false); tellPhones({ t: 'hi', game: 'Menu' }); } }
+// keep = same players again (Play again / Restart): skip the 1P/2P question, keep them locked.
+function startGame(d, keep = false) {
   def = d; lastSec = d.sec || lastSec; state = 'ready'; stT = 0; readyT = 0; fx.p = []; fx.t = []; ui.focus = null;
+  if (keep && lockK) readyPhase = 'count'; else { unlockPlayers(); readyPhase = 'choose'; }
   tellPhones({ t: 'hi', game: def.name }); goFull();
 }
-function goDance() { def = null; lastSec = 'home'; state = 'dance'; dance.enter(); tellPhones({ t: 'hi', game: 'Dance Studio' }); goFull(); }
+function goDance() { def = null; lastSec = 'home'; unlockPlayers(); state = 'dance'; dance.enter(); tellPhones({ t: 'hi', game: 'Dance Studio' }); goFull(); }
 function back() {
   if (state === 'play') { state = 'pause'; ui.focus = null; sfx('select'); return; }
   if (state === 'pause') { state = 'play'; return; }
@@ -201,7 +207,8 @@ function lockLandscape() { if (!CABLE) return; try { const o = screen.orientatio
 addEventListener('keydown', (e) => {
   if (nameForm.style.display === 'block' || chooser || cableBox) return;
   const k = e.key, kc = e.keyCode;
-  const playingSim = sim && (state === 'play' || state === 'ready' || (state === 'dance' && /rec|play|count/.test(dance.view) && k !== 'Enter'));
+  if (k === 'd' || k === 'D') { S.debug = !S.debug; saveSettings(); return; }
+  const playingSim = sim && (state === 'play' || (state === 'ready' && readyPhase !== 'choose') || (state === 'dance' && /rec|play|count/.test(dance.view) && k !== 'Enter'));
   let a = null;
   if (k === 'ArrowLeft') a = 'left'; else if (k === 'ArrowRight') a = 'right'; else if (k === 'ArrowUp') a = 'up'; else if (k === 'ArrowDown') a = 'down';
   else if (k === 'Enter' || k === ' ' || kc === 23 || kc === 66) a = 'ok';
@@ -403,6 +410,14 @@ function drawSettings() {
   row(260, 'Graphics', 'धीमा टीवी? Low चुनो', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low (fast)']], S.quality, v => { S.quality = v; S.hiQ = v !== 'low'; });
   row(340, 'Sound', 'आवाज़', [[true, 'On'], [false, 'Off']], S.sound, v => S.sound = v);
   row(420, 'Voice coach', 'बोलकर बताएगा (exercise / Raja Bole)', [[true, 'On'], [false, 'Off']], S.voice, v => { S.voice = v; if (v) say('Voice coach on'); });
+  if (ui.btn('dbg', 830, 510, 220, 54, { label: S.debug ? '🐞 Debug info: ON' : '🐞 Debug info: off', size: 19, r: 14, solid: S.debug ? '#ffe066' : 'rgba(255,255,255,0.1)' })) { S.debug = !S.debug; saveSettings(); }
+  if (Q.get('cam') || CABLE) {
+    const ML = { auto: 'AI: Auto', lite: 'AI: Fast', full: 'AI: Accurate', heavy: 'AI: Max' }, order = ['auto', 'lite', 'full', 'heavy'];
+    if (ui.btn('aim', 830, 574, 220, 54, { label: ML[S.model] || ML.auto, size: 20, r: 14 })) {
+      S.model = order[(order.indexOf(S.model) + 1) % order.length]; saveSettings();
+      if (tracker) tracker.use(S.model === 'auto' ? 'full' : S.model);
+    }
+  }
   if (Q.get('cam') || CABLE) row(570, 'Camera', 'Front = screen aapki taraf • Back = behtar', [['user', 'Front'], ['environment', 'Back']], camFacing, v => { if (v !== camFacing) { saveCam(v); startLocalCamera(v); } });
   if (ui.btn('reset', 430, 510, 386, 54, { label: resetArm ? '⚠️ Press again to clear' : '🗑 Clear best scores', size: 20, r: 14, color: '#ff6b6b' })) {
     if (resetArm) { for (const k in best) delete best[k]; saveBest(); try { localStorage.removeItem('ma_fit'); } catch (e) { } resetArm = false; fx.text('Cleared', W / 2, 600, '#fff', 36); } else resetArm = true;
@@ -424,43 +439,86 @@ function drawSupport() {
   credit();
 }
 
+// Before every game: 1) choose 1 or 2 players, 2) stand in view → players get locked, 3) countdown.
+// Once locked, anyone else who walks in is ignored until you go back to the menu.
 function drawReady(dt) {
   bg(g, '#101a3a', '#0c4b6b'); sparkle(g, ui.t);
   const present = players.filter(p => p.present);
-  present.forEach(p => drawAvatar(g, p, { alpha: 0.9, label: true }));
   if (ui.btn('back', 24, 18, 150, 58, { icon: '◀', label: 'Back', size: 24 })) { back(); return; }
-  emoji(g, def.icon, W / 2, 100, 84);
-  txt(g, `${def.name} • ${def.hi}`, W / 2, 186, 50, '#fff');
-  wrap(def.how, 78).slice(0, 2).forEach((l, i) => ptxt(g, l, W / 2, 240 + i * 32, 24, '#dfe8ff', 'center', '600'));
-  ptxt(g, def.howHi, W / 2, 312, 24, '#ffe066', 'center', '700');
-  if (def.setup) ptxt(g, '📱 ' + def.setup, W / 2, 350, 21, '#7dff9a', 'center', '700');
-  if (!present.length) { readyT = 0; txt(g, 'Step back so your whole body is visible', W / 2, 440, 34, '#ffb3b3'); txt(g, 'पीछे हटो, पूरा शरीर दिखना चाहिए', W / 2, 490, 32, '#ffb3b3'); }
-  else {
-    readyT += dt;
-    present.forEach(p => p.calibrate(0.15));
-    const left = 4 - readyT;
-    if (Math.ceil(left) !== Math.ceil(left + dt) && left > 0) sfx('tick');
-    if (left > 3) txt(g, 'Stand still… सीधे खड़े रहो', W / 2, 460, 40, '#fff');
-    else {
-      const k = left - Math.floor(left);
-      g.strokeStyle = '#22e3ff'; g.lineWidth = 12; g.beginPath(); g.arc(W / 2, 470, 80, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); g.stroke();
-      txt(g, `${Math.ceil(left)}`, W / 2, 470, 110, '#fff');
-    }
-    txt(g, present.length === 2 ? `2 PLAYERS: ${present[0].name} vs ${present[1].name}` : `1 PLAYER: ${present[0].name}  (2nd person can step in)`, W / 2, 600, 26, '#7dff7d');
-    if (left <= 0) {
-      active = present.sort((a, b) => a.i - b.i);
-      active.forEach(p => p.calibrate(1));
-      ctx = { players: active, fx, flash: 0, ui };
-      game = def.make(ctx); state = 'play'; sfx('go'); noBodyT = 0;
-    }
+  emoji(g, def.icon, W / 2, 84, 72);
+  txt(g, `${def.name} • ${def.hi}`, W / 2, 160, 46, '#fff');
+  wrap(def.how, 82).slice(0, 2).forEach((l, i) => ptxt(g, l, W / 2, 208 + i * 30, 22, '#dfe8ff', 'center', '600'));
+  ptxt(g, def.howHi, W / 2, 274, 22, '#ffe066', 'center', '700');
+  if (def.setup) ptxt(g, '📱 ' + def.setup, W / 2, 306, 20, '#7dff9a', 'center', '700');
+  if (readyPhase === 'choose') {
+    present.forEach(p => drawAvatar(g, p, { alpha: 0.25 }));
+    txt(g, 'How many players? • कितने खिलाड़ी?', W / 2, 362, 34, '#fff');
+    const opts = [[1, '👤', '1 Player', 'अकेले खेलो'], [2, '👥', '2 Players', 'दो लोग साथ में']];
+    opts.forEach(([k, ic, l, sb], i) => {
+      if (ui.btn('np' + k, W / 2 - 430 + i * 450, 400, 410, 170, { layout: 'card', icon: ic, label: l, sub: sb, size: 34, color: COLORS[i] })) {
+        S.np = k; saveSettings(); readyPhase = 'wait'; readyT = 0; ui.focus = null; sfx('select');
+      }
+    });
+    if (!ui.focus && ui.cur == null) ui.focus = 'np' + (S.np === 2 ? 2 : 1);
+    ptxt(g, `${present.length ? present.length + ' in view now' : 'nobody in view yet'} • raise a hand & hold it on a card, or use the remote`, W / 2, 610, 19, '#c9d2ff', 'center', '600');
+    return;
   }
-  ptxt(g, 'Back = menu', W - 30, H - 24, 18, '#99a', 'right', '600');
+  const k = S.np === 2 ? 2 : 1;
+  if (ui.btn('npchg', W - 230, 18, 206, 58, { label: (k === 2 ? '👥 2P' : '👤 1P') + ' • change', size: 20, r: 14 })) { unlockPlayers(); readyPhase = 'choose'; ui.focus = null; return; }
+  if (readyPhase === 'wait') {
+    present.forEach(p => drawAvatar(g, p, { alpha: 0.6 }));
+    readyT = 0;
+    if (present.length >= k && lockPlayers(k)) { readyPhase = 'count'; lostT = 0; sfx('good'); }
+    else {
+      const need = k === 2 ? '2 people: stand side by side, whole body visible' : 'Stand in front of the camera, whole body visible';
+      txt(g, need, W / 2, 420, 32, '#ffb3b3');
+      txt(g, k === 2 ? 'दोनों साथ में खड़े हो जाओ, पूरा शरीर दिखे' : 'कैमरे के सामने खड़े हो जाओ, पूरा शरीर दिखे', W / 2, 466, 30, '#ffb3b3');
+      ptxt(g, `${present.length} of ${k} in view`, W / 2, 530, 24, '#fff', 'center', '800');
+    }
+    return;
+  }
+  // count: players locked
+  const act = players.slice(0, k);
+  act.forEach(p => p.present && drawAvatar(g, p, { alpha: 0.9, label: true }));
+  drawIgnored(0.35);
+  lostT = act.every(p => p.present) ? 0 : lostT + dt;
+  if (lostT > 1.2) { unlockPlayers(); readyPhase = 'wait'; return; } // someone left before start – pick again
+  readyT += dt;
+  act.forEach(p => p.present && p.calibrate(0.15));
+  const left = 3.5 - readyT;
+  if (Math.ceil(left) !== Math.ceil(left + dt) && left > 0 && left < 3) sfx('tick');
+  if (left > 3) txt(g, 'Stand still… सीधे खड़े रहो', W / 2, 430, 40, '#fff');
+  else {
+    const f = left - Math.floor(left);
+    g.strokeStyle = '#22e3ff'; g.lineWidth = 12; g.beginPath(); g.arc(W / 2, 440, 80, -Math.PI / 2, -Math.PI / 2 + 6.283 * f); g.stroke();
+    txt(g, `${Math.max(1, Math.ceil(left))}`, W / 2, 440, 110, '#fff');
+  }
+  txt(g, k === 2 ? `🔒 2 PLAYERS: ${act[0].name} (left) vs ${act[1].name} (right)` : `🔒 1 PLAYER: ${act[0].name} • others will be ignored`, W / 2, 586, 26, '#7dff7d');
+  ptxt(g, 'Locked till you go back to the menu • अब कोई और आए तो गेम उसे नहीं पकड़ेगा', W / 2, 622, 19, '#c9d2ff', 'center', '600');
+  if (left <= 0) {
+    active = act;
+    active.forEach(p => p.calibrate(1));
+    ctx = { players: active, fx, flash: 0, ui };
+    game = def.make(ctx); state = 'play'; sfx('go'); noBodyT = 0;
+  }
+}
+// People the camera sees who are NOT players (bystanders) – drawn as faint grey outlines so it's clear they don't count.
+const GBONES = [[11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [23, 24], [11, 23], [12, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+function drawSkel(a, color, alpha, lw = 4) {
+  g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath();
+  for (const [p, q] of GBONES) { if (a[p * 3 + 2] < 30 || a[q * 3 + 2] < 30) continue; g.moveTo(a[p * 3] / 1000 * W, a[p * 3 + 1] / 1000 * H); g.lineTo(a[q * 3] / 1000 * W, a[q * 3 + 1] / 1000 * H); }
+  g.stroke(); g.restore();
+}
+function drawIgnored(alpha) {
+  const tr = mainTracker(); if (!tr || !lockK || now() - (tr.dbg.t || 0) > 0.5) return;
+  for (const o of tr.dbg.ignored) if (o.why === 'not a player') { drawSkel(o.d.a, '#aab', alpha); ptxt(g, '✋ not playing', o.d.cx, o.d.box[1] - 18, 18, '#ccd', 'center', '700'); }
 }
 function drawPlay(dt, cur) {
   game.update(Math.min(dt, 0.05)); fx.update(dt);
   game.draw(g); fx.draw(g);
   if (ctx.flash > 0) { g.fillStyle = `rgba(255,60,60,${ctx.flash})`; g.fillRect(0, 0, W, H); ctx.flash -= dt; }
   noBodyT = active.some(p => p.present) ? 0 : noBodyT + dt;
+  if (noBodyT <= 1.5 && active.length > 1) active.forEach((p, i) => { if (now() - p.lastSeen > 1.5) txt(g, `${p.name}: come back in view • वापस आओ`, i ? W * 0.75 : W * 0.25, H - 40, 26, p.color); });
   if (noBodyT > 1.5) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, H / 2 - 60, W, 120); txt(g, 'Come back in view • कैमरे के सामने आओ', W / 2, H / 2, 40, '#ffe066'); }
   // pause button (hold hand on it, or Back on the remote); routine also gets a Skip button
   if (ui.btn('pause', 14, 12, 104, 62, { label: '❚❚', size: 26, r: 16, dwell: 1.6, bg: 'rgba(0,0,0,0.35)', bg2: 'rgba(0,0,0,0.35)' })) { state = 'pause'; ui.focus = null; }
@@ -481,7 +539,7 @@ function drawPause() {
   const opts = [['resume', '▶', 'Resume', 'जारी रखो'], ['restart', '↻', 'Restart', 'फिर से'], ['menu', '☰', 'Menu', 'मेन्यू']];
   opts.forEach(([id, ic, l, sb], i) => {
     if (ui.btn('p_' + id, W / 2 - 520 + i * 360, 300, 320, 140, { layout: 'card', icon: ic === '▶' ? '▶️' : ic === '↻' ? '🔁' : '🏠', label: l, sub: sb, size: 32 })) {
-      if (id === 'resume') state = 'play'; else if (id === 'restart') startGame(def); else go(def.sec || 'home');
+      if (id === 'resume') state = 'play'; else if (id === 'restart') startGame(def, true); else go(def.sec || 'home');
     }
   });
   players.forEach(p => p.present && drawAvatar(g, p, { alpha: 0.3 }));
@@ -507,7 +565,7 @@ function drawOver(dt) {
   fx.draw(g);
   players.forEach(p => p.present && drawAvatar(g, p, { alpha: 0.35 }));
   if (stT > 1.2) {
-    if (ui.btn('again', W / 2 - 340, 500, 320, 100, { layout: 'card', icon: '🔁', label: 'Play again', size: 28 })) startGame(def);
+    if (ui.btn('again', W / 2 - 340, 500, 320, 100, { layout: 'card', icon: '🔁', label: 'Play again', size: 28 })) startGame(def, true);
     if (ui.btn('omenu', W / 2 + 20, 500, 320, 100, { layout: 'card', icon: '☰', label: 'Menu', size: 28 })) go(def.sec || 'home');
   }
 }
@@ -551,9 +609,39 @@ function frame() {
     }
     if (state !== 'play' && state !== 'over') { fx.update(dt); fx.draw(g); }
     ui.end({ cursor: state !== 'dance' || !!ui.hov });
+    if (S.debug) drawDebug();
     if (localPreview && localPreview.readyState >= 2 && (state === 'home' || state === 'ready')) { g.save(); g.globalAlpha = 0.8; g.translate(W - 20, 90); g.scale(-1, 1); g.drawImage(localPreview, 0, 0, 160, 120); g.restore(); }
   } catch (e) { if (t - errT > 2) { console.error(e); errT = t; } txt(g, 'Error: ' + e.message, W / 2, H / 2, 24, '#f55'); }
   requestAnimationFrame(frame);
+}
+
+// Debug overlay (Settings → Debug info, or key D): camera/AI speed, how many bodies were seen, who is who.
+let lnT = now(), lnN = 0, lnFps = 0;
+function drawDebug() {
+  const t = now();
+  if (t - lnT >= 1) { lnFps = Math.round((localN - lnN) / (t - lnT)); lnN = localN; lnT = t; }
+  const tr = mainTracker(), d = tr ? tr.dbg : null;
+  // every body the AI found: players get a coloured box + id, others a grey outline + reason
+  if (d && t - (d.t || 0) < 0.5) {
+    for (const o of d.ignored) { drawSkel(o.d.a, '#889', 0.7, 3); ptxt(g, '✗ ' + o.why, o.d.cx, Math.max(20, o.d.box[1] - 44), 16, '#ffb3b3', 'center', '700'); }
+    tr.slots.forEach((s, i) => {
+      if (!s || t - s.seen > 0.7) return;
+      const p = players[i]; if (!p.lm) return;
+      const xs = p.lm.filter(q => q.v > 0.3).map(q => q.x), ys = p.lm.filter(q => q.v > 0.3).map(q => q.y);
+      if (!xs.length) return;
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      g.strokeStyle = p.color; g.lineWidth = 2; g.strokeRect(x0 - 10, y0 - 10, x1 - x0 + 20, y1 - y0 + 20);
+      ptxt(g, `P${i + 1} #${s.id}${tr.locked ? ' 🔒' : ''}${s.col ? '' : ' (no colour)'}`, x0 - 8, y0 - 22, 16, p.color, 'left', '800');
+    });
+  }
+  const st = conns.map(c => c._stats).find(x => x);
+  const lines = [
+    `TV ${fpsShow} fps • poses in ${d ? d.rate.toFixed(0) : 0}/s • bodies ${d ? d.raw : 0} → players ${d ? d.used : 0}, ignored ${d ? d.ignored.length : 0} (dup ${d ? d.dup : 0})`,
+    `Mode: ${lockK ? '🔒 locked ' + lockK + 'P' : 'free (menu)'} • slots: ${tr ? tr.slots.map((s, i) => 'P' + (i + 1) + '=' + (s ? '#' + s.id + (t - s.seen < 0.7 ? '' : ' lost ' + (t - s.seen).toFixed(0) + 's') : '–')).join('  ') : '–'}${twoPhones() ? ' • 2 phones' : ''}`,
+    st ? `Phone: camera ${st.cam || '?'} • AI ${st.fps} fps, ${st.ms} ms • model ${st.model}` : tracker ? `This device: camera ${localCam} • AI ${lnFps} fps, ${tracker.ms.toFixed(0)} ms • model ${tracker.model} ${tracker.delegate}` : 'No camera stats yet',
+  ];
+  g.fillStyle = 'rgba(0,0,0,0.65)'; g.fillRect(8, H - 104, 820, 90);
+  lines.forEach((l, i) => ptxt(g, l, 18, H - 86 + i * 27, 16, i === 2 ? '#9dffb0' : '#fff', 'left', '700'));
 }
 
 // Dance Studio keeps its own list UI; give it the shared hand cursor + dwell.
@@ -642,5 +730,5 @@ function showCableStart(err) {
   setTimeout(() => go.focus(), 50);
 }
 if (CABLE) showCableStart();
-window.__ma = { get conns() { return conns.length; }, dance, players, get state() { return state; }, go, startGame, act, ARENA, EX, YOGA_BIG, workoutDef, exDef, get game() { return game; }, S, ui };
+window.__ma = { get conns() { return conns.length; }, onPoses, trackers, get tracker() { return tracker; }, get camStatus() { return camStatus; }, get lockK() { return lockK; }, get readyPhase() { return readyPhase; }, dance, players, get state() { return state; }, go, startGame, act, ARENA, EX, YOGA_BIG, workoutDef, exDef, get game() { return game; }, S, ui };
 frame();

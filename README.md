@@ -79,7 +79,19 @@ Player names: TV → Players (quick names or type), or the Players box on the ph
 ## Performance / many users
 - Everything is a static website. The pose AI runs on each phone, the drawing runs on each TV – the web host only serves
   files, so many families can play at the same time without slowing each other down.
-- Phone: the AI runs once per new camera frame (max 30/s, or 20/s in 🔋 Saver). 1‑player mode is lighter.
+- Phone: camera asks for 1280×720 at up to 60 fps; the AI runs on every new camera frame (or 30/s in 🔋 Saver).
+  AI model: Auto = *full* model on the GPU (steps down to *lite* by itself if the phone is too slow), Fast = lite,
+  Accurate = full, Max = heavy (30 MB, slowest). Change with the 🎯 AI button on the phone page (or TV Settings in cable / one‑device mode).
+
+## 🧍 Player detection – who is who
+- Before every game the TV asks **1 Player or 2 Players**. When the right number of people stand in view, the players
+  get **locked** (🔒). Anyone else who walks in (bringing tea, talking) is shown as a grey "not playing" outline and ignored.
+- If a locked player steps out and comes back, they are found again by their clothes colour + size (the phone sends
+  shirt/pants colour with each body). Play again / Restart keeps the same players. Going back to a menu unlocks.
+- Half‑visible bodies (only an arm/head at the edge) and duplicate skeletons of one person are dropped (js/tracking.js).
+- 🐞 Debug info (TV Settings, or key **D**): TV fps, poses per second, camera size/fps, AI ms + model, bodies seen →
+  players, ignored people with the reason, and each player's id.
+- Test: `node test/tracking.test.mjs`.
 - The only shared online piece is the free PeerJS pairing server (0.peerjs.com) used for the first handshake. If it is
   down or busy, pairing fails (games keep working once connected). For heavy use, run your own (see below).
 
