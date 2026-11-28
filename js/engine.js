@@ -332,6 +332,7 @@ export function sfx(name) {
     case 'boom': tone(120, 0.5, 'sawtooth', 0.22, -80); break;
     case 'win': [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, 0, i * 0.12)); break;
     case 'select': tone(740, 0.08, 'sine', 0.15); tone(1110, 0.1, 'sine', 0.1, 0, 0.06); break;
+    case 'zap': tone(1100, 0.07, 'square', 0.04, -700); break;
     case 'hover': tone(520, 0.04, 'sine', 0.05); break;
   }
 }

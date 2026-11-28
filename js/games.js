@@ -1,4 +1,5 @@
-// Motion Arena – 17 original motion games.
+// Motion Arena – 20 original motion games.
+import { roboRaid, laserGallery, quickDraw } from './shooter.js';
 import { W, H, L, S, clamp, lerp, rand, pick, dist, segDist, drawAvatar, drawPoseInBox, txt, rrect, emoji, bg, sfx, POSES, drawTemplate, say } from './engine.js';
 
 // Shared HUD: scores for each player + timer.
@@ -813,6 +814,9 @@ function balloonKeepUp(ctx) {
 }
 
 export const GAMES = [
+  { id: 'raid', name: 'Robo Raid', hi: 'रोबो रेड', icon: '🔫', make: roboRaid, how: 'Point your arm to aim and FIRE. Step right to run, jump onto platforms, squat to duck. Beat the Mega-Bot!', howHi: 'हाथ सीधा करो = गोली, दाएँ हटो = दौड़ो, कूदो, बैठो।' },
+  { id: 'gallery', name: 'Laser Gallery', hi: 'लेज़र निशाना', icon: '🎯', make: laserGallery, how: 'Point your arm at the pop-up robots and UFOs to blast them. Don\'t hit the friendly aliens!', howHi: 'हाथ से निशाना लगाओ, रोबोट उड़ाओ, दोस्त एलियन को मत मारो।' },
+  { id: 'draw', name: 'Quick Draw', hi: 'फुर्ती मुकाबला', icon: '🤠', make: quickDraw, how: 'Keep arms down. When it says FIRE, point your arm at the target first! Too early = foul.', howHi: 'हाथ नीचे रखो। FIRE बोले तब सबसे पहले निशाना लगाओ।' },
   { id: 'dash', name: 'Jungle Dash', hi: 'जंगल दौड़', icon: '🏃', make: jungleDash, how: 'Step left/right to change lane, JUMP over logs, SQUAT under branches. Collect coins!', howHi: 'बाएँ-दाएँ हटो, लकड़ी पर कूदो, डाली के नीचे बैठो।' },
   { id: 'slice', name: 'Slice Storm', hi: 'फल काटो', icon: '🍉', make: sliceStorm, how: 'Swing your hands fast through flying fruit. Avoid bombs.', howHi: 'हाथ तेज़ी से घुमाकर फल काटो, बम से बचो।' },
   { id: 'gate', name: 'Shape Gate', hi: 'दीवार का छेद', icon: '🧱', make: shapeGate, how: 'Make the pose shown in the wall before it reaches you.', howHi: 'दीवार आने से पहले वही पोज़ बनाओ।' },
