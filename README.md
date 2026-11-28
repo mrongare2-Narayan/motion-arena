@@ -2,7 +2,7 @@
 
 Your body is the controller. Any smartphone's (Android / iPhone) front camera tracks your body with on‑device AI
 (MediaPipe Pose) and sends only body points (no video) over Wi‑Fi to the TV, where your
-stick‑figure copies every move. Four sections – **Arena** (20 games), **Exercise** (rep counting + auto workout plan),
+stick‑figure copies every move. Four sections – **Arena** (21 games), **Exercise** (rep counting + auto workout plan),
 **Yoga** (guided flow, asanas, breathing) and **Dance Studio** – for 1 or 2 players. Every button can be chosen with the
 TV remote **or by raising a hand and holding it on the button** (pause during a game: hold the hand on ⏸ top‑left).
 
@@ -36,9 +36,16 @@ You will get a link like `https://yourname.github.io/motion-arena/`.
 - **Laptop:** laptop HDMI se TV par lagao, laptop par “This is the TV” kholo.
 - Pairing needs internet once (free PeerJS server, 0.peerjs.com). After pairing, data goes directly phone → TV on your Wi‑Fi.
 
+## Mantra voice check (Dhanush Astra)
+- The TV/phone reads the mantra aloud once (Hindi voice), then listens. Speech recognition (`hi-IN`) turns your voice into text and it is fuzzy-matched against the mantra (Devanagari → simple sound key), so small pronunciation differences are fine.
+- **Where the mic is:** Cable mode / One device mode → that device's mic. TV + phone mode → the **phone's** mic (a 🎤 banner shows on the phone; tap it if the phone asks). Allow the microphone once when asked.
+- **No speech recognition** (Firefox, some TV browsers) → "speak loudly" mode (mic level). **No mic at all** → hold the pose 3 s. After 2 misses in a row it switches to "speak loudly" so children never get stuck.
+- Mantras used: ॐ नमः शिवाय, ॐ सूर्याय नमः, ॐ अग्नये नमः, ॐ वरुणाय नमः, ॐ वायवे नमः, ॐ नमो भगवते वासुदेवाय, and Gita 4.8, 2.23, 2.47 (first lines), each shown with transliteration and meaning.
+
 ## Arena games
 | # | Game | Move |
 |---|------|------|
+| 🆕 | 🏹 Dhanush Astra – धनुष अस्त्र शक्ति | Archery: one arm straight = bow, pull the other hand back to your chin, move it away = shoot (full draw = faster arrow). Round 1 side targets, Round 2 moving targets, Round 3 flying discs (bullseye = more points). Then the **Maha-Asura** attacks the ashram's diyas behind a shield: a **mantra + pose** appears – hold the pose and **say the mantra aloud** (mic, Hindi speech recognition) → divine astra breaks his shield, then shoot him. 1–2 players |
 | 🆕 | 🔫 Robo Raid – रोबो रेड | Side-scrolling blaster on an alien planet: point an arm to aim + fire, step right to run, jump onto platforms, squat to duck; power-ups (Spread / Rapid / Health), Mega-Bot boss. 1–2 players |
 | 🆕 | 🎯 Laser Gallery – लेज़र निशाना | Point your arm like a laser at pop-up robots and UFOs (gold = +40), don't hit the pink friendly aliens. 60 s |
 | 🆕 | 🤠 Quick Draw – फुर्ती मुकाबला | Arms down… on FIRE! point first. 5 rounds vs a robot (gets faster) or vs player 2; too early = foul |

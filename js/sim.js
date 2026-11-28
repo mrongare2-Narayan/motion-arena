@@ -1,5 +1,6 @@
 // Keyboard/mouse "fake body" so the arena can be tried without a camera.
 // ←/→ move · ↑ jump · ↓ squat (hold) · 1 arms down · 2 arms up · 3 T-pose · Q/E lean · K one leg
+// 5 archer (right arm = bow, aim with mouse; hold SPACE = pull string, let go = shoot) · 6 prayer hands
 // J jumping-jacks · R run in place · F flap · P add/remove player 2 · mouse = right hand
 export class Sim {
   constructor() {
@@ -13,7 +14,7 @@ export class Sim {
     const k = e.key.toLowerCase(); this.held[k] = down;
     if (!down) { if (k === 'q' || k === 'e') this.lean = 0; if (k === 'k') this.leg = false; return; }
     if (k === 'arrowup') this.jumpT = performance.now();
-    if (k === '1') this.arms = 'down'; if (k === '2') this.arms = 'up'; if (k === '3') this.arms = 't'; if (k === '4') this.arms = 'head';
+    if (k === '1') this.arms = 'down'; if (k === '2') this.arms = 'up'; if (k === '3') this.arms = 't'; if (k === '4') this.arms = 'head'; if (k === '5') this.arms = 'bow'; if (k === '6') this.arms = 'prayer';
     if (k === 'q') this.lean = -1; if (k === 'e') this.lean = 1; if (k === 'k') this.leg = true;
     if (k === 'j' || k === 'r' || k === 'f') this.anim = this.anim === k ? null : k;
     if (k === 'p') this.two = !this.two;
@@ -51,6 +52,9 @@ export class Sim {
       if (arms === 'up') { ex = sx + d * 0.25 * u * ax; ey = sy - 0.5 * u; wx = sx + d * 0.3 * u * ax; wy = sy - 1.05 * u; }
       else if (arms === 't') { ex = sx + d * 0.6 * u * ax; ey = sy; wx = sx + d * 1.25 * u * ax; wy = sy; }
       else if (arms === 'head') { ex = sx + d * 0.55 * u * ax; ey = sy - 0.35 * u; wx = P[0][0] + d * 0.15 * u * ax; wy = P[0][1] - 0.1 * u; }
+      else if (arms === 'prayer') { ex = sx + d * 0.45 * u * ax; ey = sy + 0.5 * u; wx = X(0) + d * 0.02 * u * ax; wy = sy + 0.35 * u; }
+      else if (arms === 'bow' && d === 1) { ex = sx + 0.6 * u * ax; ey = sy; wx = sx + 1.25 * u * ax; wy = sy; }
+      else if (arms === 'bow' && this.held[' ']) { ex = sx - 0.35 * u * ax; ey = sy + 0.05 * u; wx = P[12][0] - 0.1 * u * ax; wy = sy + 0.05 * u; }
       else { ex = sx + d * 0.15 * u * ax; ey = sy + 0.55 * u; wx = sx + d * 0.2 * u * ax; wy = sy + 1.05 * u; }
       if (main && d === 1 && this.mouse && performance.now() - this.mouseT < 3000) { wx = this.mouse.x; wy = this.mouse.y; ex = (sx + wx) / 2; ey = (sy + wy) / 2 + 0.05; }
       set(e, ex, ey); set(w, wx, wy); set(a, wx, wy + 0.01); set(b, wx, wy - 0.015); set(c, wx, wy);

@@ -6,6 +6,7 @@ import { EX, routine, makePlan, yogaPlan, planSeconds, LEVELS, FOCUS, todayFocus
 import { Dance } from './dance.js';
 import { PlayerTracker } from './tracking.js';
 import { VideoReceiver } from './videodance.js';
+import { Voice } from './mantra.js';
 
 const Q = new URLSearchParams(location.search);
 // Cable mode: phone plugged into the TV with a USB-C → HDMI cable. The phone does camera + AI + game,
@@ -125,6 +126,7 @@ function startPeer() {
       if (d.t === 'pose') onPoses(c.peer, d.p);
       else if (d.t === 'song') { const ok = dance.addSong(d.url, d.title); try { c.send({ t: 'songAck', ok }); } catch (e) { } if (ok && (state === 'home' || state === 'arena')) goDance(); }
       else if (d.t === 'stats') c._stats = d;
+      else if (d.t === 'heard') voice.onRemote(d);
       else if (d.t === 'vmeta' || d.t === 'vrec' || d.t === 'vchunk' || d.t === 'vend') onVideoPart(c, d);
       else if (d.t === 'names' && Array.isArray(d.names)) { setNames(d.names); try { c.send({ t: 'namesAck' }); } catch (e) { } }
     });
@@ -147,6 +149,9 @@ function onVideoPart(c, d) {
 function setNames(arr) { S.names = [0, 1].map(i => String(arr[i] || '').replace(/[<>]/g, '').trim().slice(0, 14)); saveSettings(); fx.text('✓ Names saved', W / 2, 120, '#7dff7d', 36); }
 function peerOpts() { const h = Q.get('peerhost'); return h ? { debug: 1, host: h, port: +(Q.get('peerport') || 9000), path: '/', secure: location.protocol === 'https:' && h !== 'localhost' } : { debug: 1 }; }
 const tellPhones = (msg) => conns.forEach(c => { try { c.open && c.send(msg); } catch (e) { } });
+// mantra listening (archery game): this device's mic, or the phone's mic in TV + phone mode
+const voice = new Voice({ phones: () => conns.filter(c => c.open).length, send: tellPhones });
+const endGame = () => { try { game && game.end && game.end(); } catch (e) { } };
 setInterval(() => {
   tellPhones({ t: 'hb' });
   for (const c of conns) if (now() - (c._last || 0) > 8) { try { c.close(); } catch (e) { } sources.delete(c.peer); c._gone = true; }
@@ -187,9 +192,10 @@ async function startSim() {
 }
 
 // ---------------- navigation ----------------
-function go(s) { state = s; stT = 0; ui.focus = null; ui.lock = Math.max(ui.lock, 0.5); if (['home', 'arena', 'exercise', 'yoga', 'dance'].includes(s)) { def = null; game = null; unlockPlayers(); players.forEach(p => p.adapt = false); tellPhones({ t: 'hi', game: 'Menu' }); } }
+function go(s) { if (game && ['home', 'arena', 'exercise', 'yoga', 'dance'].includes(s)) endGame(); state = s; stT = 0; ui.focus = null; ui.lock = Math.max(ui.lock, 0.5); if (['home', 'arena', 'exercise', 'yoga', 'dance'].includes(s)) { def = null; game = null; unlockPlayers(); players.forEach(p => p.adapt = false); tellPhones({ t: 'hi', game: 'Menu' }); } }
 // keep = same players again (Play again / Restart): skip the 1P/2P question, keep them locked.
 function startGame(d, keep = false) {
+  endGame();
   def = d; lastSec = d.sec || lastSec; state = 'ready'; stT = 0; readyT = 0; fx.p = []; fx.t = []; ui.focus = null;
   if (keep && lockK) readyPhase = 'count'; else { unlockPlayers(); readyPhase = 'choose'; }
   tellPhones({ t: 'hi', game: def.name }); goFull();
@@ -512,7 +518,7 @@ function drawReady(dt) {
   if (left <= 0) {
     active = act;
     active.forEach(p => p.calibrate(1));
-    ctx = { players: active, fx, flash: 0, ui };
+    ctx = { players: active, fx, flash: 0, ui, voice };
     game = def.make(ctx); state = 'play'; sfx('go'); noBodyT = 0;
   }
 }
@@ -538,6 +544,7 @@ function drawPlay(dt, cur) {
   if (ui.btn('pause', 14, 12, 104, 62, { label: '❚❚', size: 26, r: 16, dwell: 1.6, bg: 'rgba(0,0,0,0.35)', bg2: 'rgba(0,0,0,0.35)' })) { state = 'pause'; ui.focus = null; }
   if (game.key && !game.over && ui.btn('skipstep', W - 186, 44, 170, 52, { label: 'Skip ▸', size: 22, r: 16, dwell: 1.6, bg: 'rgba(0,0,0,0.35)', bg2: 'rgba(0,0,0,0.35)' })) game.key('right');
   if (game.over) {
+    endGame();
     state = 'over'; stT = 0; ui.focus = null;
     const sc = game.scores.map(s => Math.floor(s)), top = Math.max(...sc);
     const isBest = !game.noBest && top > 0 && top > (best[def.id] || 0);
