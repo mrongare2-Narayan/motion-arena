@@ -64,6 +64,17 @@ body.dim #dimOverlay{display:flex}
     <button id="ytsend">Send to TV / टीवी पर भेजो</button> <span id="ytst" class="mut"></span>
   </div>
   <div class="card hideDim">
+    <b>📁 Dance to your own video / अपना डांस वीडियो</b>
+    <p class="mut" style="margin:4px 0 8px">Pick a dance video from this phone (MP4, e.g. a downloaded song). The phone's AI watches it once and learns the dancer's moves, then sends video + moves to the TV. Then dance on TV and get scored.<br>फ़ोन से डांस वीडियो चुनो – AI स्टेप्स सीखकर TV पर भेज देगा।</p>
+    <label style="display:inline-block;font-weight:700;padding:12px 16px;border-radius:10px;background:#ffe066;color:#001;cursor:pointer">📁 Choose video / वीडियो चुनो<input id="vfile" type="file" accept="video/*" style="display:none"></label>
+    <div id="vname" class="mut" style="margin:6px 0"></div>
+    <input class="txt" id="vtitle" placeholder="Song name / गाने का नाम">
+    <button id="vsend">🤖 Learn moves + send to TV</button> <button class="sec" id="vstop" style="display:none">Stop</button>
+    <div id="vst" class="mut" style="margin-top:6px"></div>
+    <div style="height:10px;background:#2a2f63;border-radius:6px;overflow:hidden;margin-top:6px;display:none" id="vbarw"><div id="vbar" style="height:100%;width:0;background:var(--ok)"></div></div>
+    <div id="vprev" style="margin-top:8px;border-radius:10px;overflow:hidden;max-height:240px;display:none"></div>
+  </div>
+  <div class="card hideDim">
     <b>Tips / सुझाव</b>
     <ul class="mut" style="margin:6px 0 0;padding-left:18px">
       <li>Phone ko <b>landscape (आड़ा)</b> rakho, kamar ki height par, TV ke neeche ya paas.</li>
@@ -129,7 +140,7 @@ let lastVidT = -1, lastDet = 0, detMs = 0, frames = 0, fps = 0, fpsT = performan
 function schedule() { if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(tick); else requestAnimationFrame(tick); }
 function tick() {
   const t = performance.now();
-  if (video.readyState >= 2 && video.currentTime !== lastVidT && t - lastDet >= 1000 / maxFps - 5) {
+  if (video.readyState >= 2 && video.currentTime !== lastVidT && t - lastDet >= 1000 / maxFps - 5 && !learning) {
     lastVidT = video.currentTime; lastDet = t;
     if (tracker) { try { const r = tracker.detect(video); if (r) last = pack(r, sampleColors(video, r)); } catch (e) { console.warn(e); } }
     detMs = detMs * 0.9 + (performance.now() - t) * 0.1; frames++;
@@ -162,6 +173,7 @@ function connect() {
       if (d.t === 'hi') { gameName = d.game; if (d.names) { if (!$('n1').value && !/^Player \d$/.test(d.names[0])) $('n1').value = d.names[0]; if (!$('n2').value && !/^Player \d$/.test(d.names[1])) $('n2').value = d.names[1]; } }
       if (d.t === 'songAck') $('ytst').textContent = d.ok ? '✓ Added on TV' : '✗ Not a YouTube link';
       if (d.t === 'namesAck') $('nst').textContent = '✓ Saved on TV';
+      if (d.t === 'vdone') { $('vst').textContent = d.ok ? '✓ Ready on TV! TV par ▶ Practice dabao.' : '✗ TV could not save it (storage full?)'; $('vst').className = d.ok ? 'ok' : 'bad'; }
     });
     c.on('close', () => { if (c !== conn) return; conn = null; setSt('TV disconnected – retrying… दोबारा जोड़ रहे हैं', 'bad'); scheduleRetry(2000); });
     c.on('error', () => { });
@@ -190,6 +202,42 @@ $('go').onclick = () => connect();
 $('ytsend').onclick = () => {
   if (!(conn && conn.open)) { $('ytst').textContent = 'Connect to the TV first'; return; }
   conn.send({ t: 'song', url: $('yturl').value, title: $('yttitle').value }); $('ytst').textContent = 'Sending…';
+};
+// ---- own dance video: learn here (phone AI is fast), then send video + moves to the TV ----
+let learning = false, vCancel = false;
+$('vfile').onchange = () => {
+  const f = $('vfile').files[0]; if (!f) return;
+  $('vname').textContent = '✓ ' + f.name + ' (' + (f.size / 1e6).toFixed(0) + ' MB)';
+  if (!$('vtitle').value) $('vtitle').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 40);
+  if (f.size > 150e6) $('vname').textContent += ' – big file, sending will be slow. 480p is enough.';
+};
+$('vstop').onclick = () => { vCancel = true; };
+$('vsend').onclick = async () => {
+  const f = $('vfile').files[0], st = $('vst');
+  const say = (s, cls = 'mut') => { st.textContent = s; st.className = cls; };
+  if (!f) return say('First choose a video. पहले वीडियो चुनो।', 'bad');
+  if (!(conn && conn.open)) return say('Connect to the TV first. पहले TV से जोड़ो।', 'bad');
+  if (learning) return;
+  learning = true; vCancel = false; $('vsend').disabled = true; $('vstop').style.display = 'inline-block'; $('vbarw').style.display = 'block';
+  const bar = (p) => { $('vbar').style.width = Math.round(p * 100) + '%'; };
+  try {
+    const { learnVideo, sendVideo } = await import('./js/videodance.js');
+    $('vprev').style.display = 'block';
+    const r = await learnVideo(f, {
+      onStatus: (s) => say(s), cancelled: () => vCancel,
+      onProgress: (p) => { bar(p); say('🤖 Learning moves… ' + Math.round(p * 100) + '%  (keep this page open / पेज खुला रखो)'); },
+      show: (v) => { $('vprev').innerHTML = ''; $('vprev').appendChild(v); },
+    });
+    $('vprev').style.display = 'none'; learning = false;
+    say(`✓ Learned ${r.rec.length} poses. Sending to TV…`); bar(0);
+    if (!(conn && conn.open)) throw new Error('TV disconnected – connect again and retry.');
+    await sendVideo(conn, f, $('vtitle').value, r.rec, (p) => { bar(p); say('📤 Sending to TV… ' + Math.round(p * 100) + '%'); if (vCancel) throw new Error('cancel'); });
+    say('Saving on TV…');
+  } catch (e) {
+    say(e && e.message === 'cancel' ? 'Stopped.' : '✗ ' + ((e && e.message) || e), 'bad');
+  } finally {
+    learning = false; $('vsend').disabled = false; $('vstop').style.display = 'none'; $('vprev').style.display = 'none';
+  }
 };
 $('nsend').onclick = () => {
   if (!(conn && conn.open)) { $('nst').textContent = 'Connect to the TV first'; return; }
