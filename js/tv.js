@@ -4,6 +4,7 @@ import { UI, drawCursor, handCursor } from './ui.js';
 import { GAMES } from './games.js';
 import { EX, routine, makePlan, yogaPlan, planSeconds, LEVELS, FOCUS, todayFocus, fitLoad, streak } from './exercise.js';
 import { Dance } from './dance.js';
+import { VideoReceiver } from './videodance.js';
 
 const Q = new URLSearchParams(location.search);
 // Cable mode: phone plugged into the TV with a USB-C → HDMI cable. The phone does camera + AI + game,
@@ -121,11 +122,24 @@ function startPeer() {
       if (!d) return; c._last = now();
       if (d.t === 'pose') onPoses(c.peer, d.p);
       else if (d.t === 'song') { const ok = dance.addSong(d.url, d.title); try { c.send({ t: 'songAck', ok }); } catch (e) { } if (ok && (state === 'home' || state === 'arena')) goDance(); }
+      else if (d.t === 'vmeta' || d.t === 'vrec' || d.t === 'vchunk' || d.t === 'vend') onVideoPart(c, d);
       else if (d.t === 'names' && Array.isArray(d.names)) { setNames(d.names); try { c.send({ t: 'namesAck' }); } catch (e) { } }
     });
     c.on('close', () => { conns = conns.filter(x => x !== c); sources.delete(c.peer); });
     c.on('error', () => { conns = conns.filter(x => x !== c); });
   });
+}
+// A dance video sent from the phone (moves already learned on the phone), in pieces.
+const vRecv = new VideoReceiver();
+let vRecvPct = -1;
+function onVideoPart(c, d) {
+  const r = vRecv.take(d); if (!r) return;
+  if (d.t === 'vmeta' && (state === 'home' || state === 'arena' || state === 'exercise' || state === 'yoga')) goDance();
+  if (r.progress != null) { const pct = Math.floor(r.progress * 100); if (pct !== vRecvPct) { vRecvPct = pct; dance.msg = `📥 Receiving “${r.title}” from phone… ${pct}%`; } }
+  if (r.done) {
+    vRecvPct = -1;
+    dance.receiveVideo(r.done).then(ok => { try { c.send({ t: 'vdone', ok }); } catch (e) { } });
+  }
 }
 function setNames(arr) { S.names = [0, 1].map(i => String(arr[i] || '').replace(/[<>]/g, '').trim().slice(0, 14)); saveSettings(); fx.text('✓ Names saved', W / 2, 120, '#7dff7d', 36); }
 function peerOpts() { const h = Q.get('peerhost'); return h ? { debug: 1, host: h, port: +(Q.get('peerport') || 9000), path: '/', secure: location.protocol === 'https:' && h !== 'localhost' } : { debug: 1 }; }
@@ -152,7 +166,7 @@ async function startLocalCamera(facing = camFacing) {
     if (camLoop) return; camLoop = true;
     let lastT = -1;
     const loop = () => {
-      if (video.currentTime !== lastT) { lastT = video.currentTime; try { const r = tr.detect(video); if (r) onPoses('local', pack(r)); } catch (e) { console.warn(e); } }
+      if (video.currentTime !== lastT && !window.__maLearning) { lastT = video.currentTime; try { const r = tr.detect(video); if (r) onPoses('local', pack(r)); } catch (e) { console.warn(e); } }
       if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(loop); else setTimeout(loop, 33);
     };
     loop();
@@ -263,7 +277,7 @@ const SECTIONS = [
   { id: 'arena', icon: '🎮', label: 'Arena', sub: 'खेल', desc: `${ARENA.length} motion games • 1–2 players`, color: '#22e3ff' },
   { id: 'exercise', icon: '💪', label: 'Exercise', sub: 'व्यायाम', desc: 'Rep counter + auto workout plan', color: '#ff9a3b' },
   { id: 'yoga', icon: '🧘', label: 'Yoga', sub: 'योग', desc: 'Asanas, flow & breathing', color: '#7dff9a' },
-  { id: 'dance', icon: '💃', label: 'Dance', sub: 'डांस', desc: 'Learn steps from YouTube songs', color: '#ff4fa3' },
+  { id: 'dance', icon: '💃', label: 'Dance', sub: 'डांस', desc: 'Dance to your own videos & YouTube', color: '#ff4fa3' },
 ];
 function drawHome() {
   bgMenu('#0d0f2b', '#2b145a');
@@ -515,6 +529,7 @@ function drawDanceExtra() {
   // motion-selectable Back / Stop for the Dance Studio
   const v = dance.view;
   if (v === 'list' || v === 'result') { if (ui.btn('dback', 20, 14, 130, 54, { label: '◀ Back', size: 22, r: 14 })) { if (v === 'result') dance.input('back'); else { dance.exit(); go('home'); } } }
+  else if (v === 'learn') { if (ui.btn('dlback', 20, 14, 130, 54, { label: '◀ Back', size: 22, r: 14, dwell: 1.8 })) dance.input('back'); }
   else if (v === 'rec' || v === 'play') { if (ui.btn('dstop', W / 2 - 80, H - 66, 160, 54, { label: '■ Stop', size: 22, r: 14, dwell: 1.8, bg: 'rgba(0,0,0,0.4)' })) dance.input('back'); }
 }
 
@@ -565,7 +580,7 @@ function doDwell(key, dt, fn) {
   if (dw.t >= S.dwell) { dw = { key: null, t: -0.6 }; fn(); return 0; }
   return Math.max(0, dw.t / S.dwell);
 }
-const dance = new Dance({ players, fx, cursor: () => ui.cur, doDwell, drawCursor: (c, k) => drawCursor(g, c, k), canvas: cv, tellPhones });
+const dance = new Dance({ players, fx, cursor: () => ui.cur, takeClick: () => { const c = ui.click; ui.click = null; return c; }, doDwell, drawCursor: (c, k) => drawCursor(g, c, k), canvas: cv, tellPhones });
 if (Q.get('sim')) startSim();
 else if (CABLE) { /* start screen is shown below, once its code is defined */ }
 else { startPeer(); if (Q.get('cam')) startLocalCamera(); }
@@ -642,5 +657,5 @@ function showCableStart(err) {
   setTimeout(() => go.focus(), 50);
 }
 if (CABLE) showCableStart();
-window.__ma = { get conns() { return conns.length; }, dance, players, get state() { return state; }, go, startGame, act, ARENA, EX, YOGA_BIG, workoutDef, exDef, get game() { return game; }, S, ui };
+window.__ma = { get conns() { return conns.length; }, dance, goDance, players, get state() { return state; }, go, startGame, act, ARENA, EX, YOGA_BIG, workoutDef, exDef, get game() { return game; }, S, ui };
 frame();

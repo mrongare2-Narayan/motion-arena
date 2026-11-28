@@ -92,6 +92,14 @@ Menu ke neeche **DANCE STUDIO** chuno.
 - Kuch videos doosri sites par chalne nahi dete (“blocks playing on other sites”) – us gaane ka doosra upload try karo.
 - Songs aur recordings TV ke browser mein save hote hain.
 
+### 📁 Apna dance video (AI khud steps seekhta hai)
+Koi bhi dance video (MP4, jaise download kiya hua gaana) daalo – **record karne ki zaroorat nahi**. Wahi pose AI video ko ek baar fast‑forward mein dekhta hai aur dancer ke haath‑pair ki position har ~0.07 second save kar leta hai. Yahi “sahi moves” ban jaate hain. Phir aap video ke saath naachte ho aur har 2 second ke move ka score milta hai.
+- **Cable mode / laptop / one‑device:** Dance Studio → **“+ 📁 Add your dance video”** → *Choose video* → *Learn moves*. Progress bar khatam hote hi **▶ Practice**.
+- **TV + phone:** phone page par **“📁 Dance to your own video”** box → video chuno → *Learn moves + send to TV*. Phone ka AI steps seekhta hai (fast), phir video + steps Wi‑Fi se TV par chale jaate hain.
+- Mirror ki tarah copy karo: dancer screen ke jis taraf ka haath uthaye, aap bhi usi taraf ka haath uthao.
+- Best results: ek dancer, sir se pair tak dikhe, saamne se shoot kiya ho. 360p/480p file kaafi hai (chhoti file jaldi bhejti hai).
+- Video aur moves us device ke browser storage (IndexedDB) mein save hote hain. 🤖 Learn = dobara seekhna, 🗑 = delete.
+
 ## Try without a camera
 Open `tv.html?sim=1` on a computer: ←/→ move, ↑ jump, ↓ squat, 1/2/3/4 arms, Q/E lean, K one leg,
 J jumping jacks, R run, F flap, P add player 2, mouse = right hand.

@@ -1,5 +1,6 @@
 // Motion Arena – Dance Studio: YouTube reference + recorded steps + live scoring.
 import { W, H, clamp, lerp, txt, rrect, bg, sfx } from './engine.js';
+import { store, learnVideo, fmtSize } from './videodance.js';
 
 const IDX = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 const J = (lm) => IDX.indexOf(lm);
@@ -63,6 +64,7 @@ export class Dance {
     this.box = document.createElement('div');
     this.box.style.cssText = 'position:fixed;display:none;background:#000;z-index:5;border-radius:12px;overflow:hidden';
     document.body.appendChild(this.box);
+    this.box.addEventListener('click', () => { if (this.vEl && this.vEl.paused) this.vEl.play().then(() => this.needTap = false, () => { }); });
     this.form = document.createElement('div');
     this.form.style.cssText = 'position:fixed;display:none;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);background:#171a3d;color:#fff;padding:20px;border-radius:16px;width:min(560px,90vw);font:18px system-ui,sans-serif;box-shadow:0 10px 40px #000';
     this.form.innerHTML = '<b style="font-size:22px">🎵 Add a dance song</b><p style="color:#aab;margin:6px 0 12px">Paste a YouTube link (TV remote keyboard, or send it from the phone page)</p>' +
@@ -76,10 +78,35 @@ export class Dance {
     };
     this.form.querySelector('#dz-cancel').onclick = () => this.closeForm();
     this.form.addEventListener('keydown', (e) => e.stopPropagation());
+    // "Add your own dance video" form – a real tap on the button opens the phone/TV file picker.
+    this.vform = document.createElement('div');
+    this.vform.style.cssText = this.form.style.cssText;
+    this.vform.innerHTML = '<b style="font-size:22px">📁 Add a dance video</b><p style="color:#aab;margin:6px 0 12px">Pick a dance video saved on this device (MP4). The AI watches it once and learns the dancer\'s moves. Then you dance and get scored.<br>डांस वीडियो चुनो – AI एक बार देखकर स्टेप्स सीख लेगा।</p>' +
+      '<label style="display:block;text-align:center;font-size:22px;font-weight:700;padding:16px;border-radius:12px;background:#ffe066;color:#001;cursor:pointer;margin-bottom:10px">📁 Choose video / वीडियो चुनो<input id="dzv-file" type="file" accept="video/*" style="display:none"></label>' +
+      '<div id="dzv-name" style="color:#9dffb0;margin-bottom:8px"></div>' +
+      '<input id="dzv-title" placeholder="Song name / गाने का नाम" style="width:100%;box-sizing:border-box;font-size:20px;padding:10px;border-radius:10px;border:1px solid #445;background:#0a0c22;color:#fff;margin-bottom:12px">' +
+      '<button id="dzv-go" style="font-size:20px;font-weight:700;padding:10px 18px;border-radius:10px;border:0;background:#22e3ff">🤖 Learn moves</button> <button id="dzv-cancel" style="font-size:20px;padding:10px 18px;border-radius:10px;border:0;background:#2a2f63;color:#fff">Cancel</button>' +
+      '<div id="dzv-err" style="color:#ff7b7b;margin-top:8px"></div><div style="color:#889;font-size:14px;margin-top:10px">Tip: one dancer, full body visible, front view works best. 360p/480p files are enough.</div>';
+    document.body.appendChild(this.vform);
+    const vf = (q) => this.vform.querySelector(q);
+    vf('#dzv-file').onchange = () => {
+      const f = vf('#dzv-file').files[0]; if (!f) return;
+      vf('#dzv-name').textContent = '✓ ' + f.name + ' (' + fmtSize(f.size) + ')';
+      if (!vf('#dzv-title').value) vf('#dzv-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 40);
+    };
+    vf('#dzv-go').onclick = () => {
+      const f = vf('#dzv-file').files[0];
+      if (!f) { vf('#dzv-err').textContent = 'First choose a video. पहले वीडियो चुनो।'; return; }
+      this.closeVForm(); this.addFile(f, vf('#dzv-title').value);
+    };
+    vf('#dzv-cancel').onclick = () => this.closeVForm();
+    this.vform.addEventListener('keydown', (e) => e.stopPropagation());
+    // moves of video songs live in IndexedDB (too big for localStorage)
+    for (const s of this.songs) if (s.src === 'file') store.getMoves(s.fid).then(r => { if (r) s.rec = r; }).catch(() => { });
   }
   load() { try { return JSON.parse(localStorage.getItem('ma_songs') || '[]'); } catch (e) { return []; } }
   save() {
-    try { localStorage.setItem('ma_songs', JSON.stringify(this.songs)); return true; }
+    try { localStorage.setItem('ma_songs', JSON.stringify(this.songs.map(s => s.src === 'file' ? { ...s, rec: null } : s))); return true; }
     catch (e) { this.msg = 'TV storage full – delete an old song. स्टोरेज भर गई।'; return false; }
   }
   addSong(url, title) {
@@ -91,8 +118,83 @@ export class Dance {
   }
   openForm() { this.view = 'form'; this.form.style.display = 'block'; this.form.querySelector('#dz-err').textContent = ''; setTimeout(() => this.form.querySelector('#dz-url').focus(), 50); }
   closeForm() { this.form.style.display = 'none'; this.view = 'list'; this.canvas.focus && this.canvas.focus(); }
+  openVForm() {
+    this.view = 'form'; const vf = (q) => this.vform.querySelector(q);
+    vf('#dzv-file').value = ''; vf('#dzv-name').textContent = ''; vf('#dzv-title').value = ''; vf('#dzv-err').textContent = '';
+    this.vform.style.display = 'block'; setTimeout(() => this.vform.querySelector('label').focus && this.vform.querySelector('label').focus(), 50);
+  }
+  closeVForm() { this.vform.style.display = 'none'; this.view = 'list'; }
   enter() { this.view = 'list'; this.msg = ''; this.listT = 0; loadYT(); }
-  exit() { this.stopVideo(); this.form.style.display = 'none'; }
+  exit() { this.cancelLearn(); this.stopVideo(); this.form.style.display = 'none'; this.vform.style.display = 'none'; }
+
+  // ---------- your own dance video ----------
+  async addFile(file, title) {
+    const fid = 'f' + Date.now().toString(36);
+    const song = { id: fid, src: 'file', fid, title: (title || '').trim() || 'Dance ' + (this.songs.length + 1), best: 0, rec: null, size: file.size };
+    try { await store.putVideo(fid, file); }
+    catch (e) { this.msg = 'Could not save the video on this device (storage full?). स्टोरेज भर गई।'; sfx('bad'); return; }
+    this.songs.push(song); this.save(); this.row = this.songs.length - 1; this.col = 0;
+    this.learn(song);
+  }
+  // Video + moves already learned on the phone and sent to the TV.
+  async receiveVideo({ title, blob, rec }) {
+    const fid = 'f' + Date.now().toString(36);
+    const song = { id: fid, src: 'file', fid, title: (title || '').trim() || 'Dance ' + (this.songs.length + 1), best: 0, rec: null, size: blob.size };
+    try { await store.putVideo(fid, blob); } catch (e) { this.msg = 'TV storage full – delete an old song. स्टोरेज भर गई।'; sfx('bad'); return false; }
+    this.songs.push(song);
+    if (rec && rec.length > 10) { song.rec = rec; store.putMoves(fid, rec).catch(() => { }); }
+    this.save(); this.row = this.songs.length - 1; this.col = 0; sfx('good');
+    if (song.rec) this.msg = '✓ “' + song.title + '” ready – press ▶ Practice!';
+    else if (this.view === 'list') this.learn(song);
+    return true;
+  }
+  async learn(song) {
+    this.stopVideo(); this.song = song; this.view = 'learn'; this.lp = 0; this.lframe = null; this.lstatus = 'Starting…'; this.lerr = '';
+    const token = this.learnTok = {}; window.__maLearning = true;
+    try {
+      const blob = await store.getVideo(song.fid);
+      if (!blob) throw new Error('Video file missing – add it again.');
+      const r = await learnVideo(blob, {
+        onStatus: (s) => { if (token === this.learnTok) this.lstatus = s; },
+        onProgress: (p, f) => { if (token === this.learnTok) { this.lp = p; if (f) this.lframe = f.slice(1); } },
+        cancelled: () => token !== this.learnTok,
+        show: (v) => { this.box.innerHTML = ''; this.box.appendChild(v); },
+      });
+      if (token !== this.learnTok) return;
+      song.rec = r.rec; song.best = 0; song.dur = Math.round(r.dur);
+      await store.putMoves(song.fid, r.rec).catch(() => { });
+      this.save(); this.view = 'list'; this.listT = 0; this.col = 0; sfx('win');
+      this.msg = `✓ Moves learned (${r.rec.length} poses, ${Math.round(r.dur)} s). Now press ▶ Practice!`;
+    } catch (e) {
+      if (token !== this.learnTok) return;
+      if (e.message === 'cancel') { this.view = 'list'; return; }
+      console.warn(e); this.lerr = (e && e.message) || String(e); sfx('bad');
+    } finally {
+      if (token === this.learnTok) { this.learnTok = null; window.__maLearning = false; this.box.innerHTML = ''; this.box.style.display = 'none'; }
+    }
+  }
+  cancelLearn() { if (this.learnTok) { this.learnTok = null; window.__maLearning = false; this.box.innerHTML = ''; this.box.style.display = 'none'; } }
+  drawLearn(g, dt) {
+    bg(g, '#1a0826', '#3d0f4f');
+    txt(g, '🤖 Learning moves • ' + this.song.title.slice(0, 30), W / 2, 50, 36, '#fff');
+    const vx = 24, vy = 96, vw = 620, vh = 349;
+    g.fillStyle = '#000'; rrect(g, vx, vy, vw, vh, 12); g.fill();
+    if (this.learnTok && this.box.firstChild) this.place(vx, vy, vw, vh); else this.box.style.display = 'none';
+    if (this.lframe) drawRel(g, this.lframe, 960, H - 60, 440, '#ffe066', 16);
+    txt(g, 'Dancer the AI sees', 960, 90, 22, '#ffd6f0', 'center', '700');
+    const bx = vx, by = vy + vh + 40, bw = vw;
+    g.fillStyle = 'rgba(255,255,255,0.15)'; rrect(g, bx, by, bw, 30, 15); g.fill();
+    g.fillStyle = '#7dff7d'; rrect(g, bx, by, Math.max(30, bw * this.lp), 30, 15); g.fill();
+    txt(g, Math.round(this.lp * 100) + '%', bx + bw / 2, by + 15, 20, '#001');
+    if (this.lerr) {
+      this.lerr.split(/(?<=\.) /).slice(0, 3).forEach((l, k) => txt(g, l, bx, by + 70 + k * 30, 20, '#ff9b9b', 'left', '700'));
+      txt(g, 'Back = songs list', bx, H - 30, 18, '#e7c6dd', 'left', '600');
+    } else {
+      txt(g, this.lstatus || '', bx, by + 70, 22, '#ffe066', 'left', '700');
+      txt(g, 'AI watches the video once (fast-forward). No need to dance now.', bx, by + 110, 19, '#ffd6f0', 'left', '600');
+      txt(g, 'AI वीडियो एक बार देख रहा है – अभी डांस नहीं करना। Back = रोको', bx, by + 140, 19, '#ffd6f0', 'left', '600');
+    }
+  }
 
   // ---------- video ----------
   place(x, y, w, h) {
@@ -102,6 +204,7 @@ export class Dance {
   async startVideo() {
     this.stopVideo(); this.ytState = -1; this.ytErr = ''; this.clock0 = null;
     const token = this.runToken = (this.runToken || 0) + 1;
+    if (this.song.src === 'file') return this.startFileVideo(token);
     const ok = await loadYT();
     if (token !== this.runToken || (this.view !== 'rec' && this.view !== 'play')) return; // user left while YouTube was loading
     if (!ok || !(window.YT && window.YT.Player)) { this.ytErr = 'YouTube not reachable – using a timer.\nवीडियो नहीं चला, टाइमर से चलेगा।'; return; }
@@ -116,9 +219,27 @@ export class Dance {
       },
     });
   }
-  stopVideo() { this.runToken = (this.runToken || 0) + 1; try { this.yp && this.yp.destroy(); } catch (e) { } this.yp = null; this.box.innerHTML = ''; this.box.style.display = 'none'; }
-  playing() { return this.yp ? this.ytState === 1 : !!this.ytErr; }
+  async startFileVideo(token) {
+    let blob = null; try { blob = await store.getVideo(this.song.fid); } catch (e) { }
+    if (token !== this.runToken || (this.view !== 'rec' && this.view !== 'play')) return;
+    if (!blob) { this.ytErr = 'Video file missing on this device.\nAdd it again. वीडियो नहीं मिला।'; return; }
+    const v = document.createElement('video'), url = URL.createObjectURL(blob);
+    v.playsInline = true; v.setAttribute('playsinline', ''); v.src = url; v._url = url;
+    v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000';
+    v.addEventListener('ended', () => { if (this.vEl === v) this.finish(); });
+    v.addEventListener('error', () => { if (this.vEl === v) { this.ytErr = 'This video does not play here.\nTry an MP4 file. ये वीडियो नहीं चला।'; this.stopVideo(); } });
+    this.box.innerHTML = ''; this.box.appendChild(v); this.vEl = v;
+    v.playbackRate = this.view === 'play' ? SPEEDS[this.speed] : 1;
+    v.play().catch(() => { this.needTap = true; }); // browser may want a press first – OK / tap starts it
+  }
+  stopVideo() {
+    this.runToken = (this.runToken || 0) + 1; try { this.yp && this.yp.destroy(); } catch (e) { } this.yp = null;
+    if (this.vEl) { const v = this.vEl; this.vEl = null; try { v.pause(); } catch (e) { } v.removeAttribute('src'); try { v.load(); } catch (e) { } URL.revokeObjectURL(v._url); }
+    this.needTap = false; this.box.innerHTML = ''; this.box.style.display = 'none';
+  }
+  playing() { if (this.vEl) return !this.vEl.paused && !this.vEl.ended; return this.yp ? this.ytState === 1 : !!this.ytErr; }
   time() {
+    if (this.vEl) return this.vEl.currentTime;
     if (this.yp && this.yp.getCurrentTime) { try { return this.yp.getCurrentTime(); } catch (e) { } }
     if (!this.ytErr) return 0;
     if (this.clock0 == null) this.clock0 = performance.now();
@@ -167,9 +288,10 @@ export class Dance {
 
   // ---------- input ----------
   input(a) {
-    if (this.view === 'form') { if (a === 'back') this.closeForm(); return; }
+    if (this.view === 'form') { if (a === 'back') { this.closeForm(); this.closeVForm(); } return; }
+    if (this.view === 'learn') { if (a === 'back' || (a === 'ok' && this.lerr)) { this.cancelLearn(); this.view = 'list'; this.listT = 0; } return; }
     if (this.view === 'list') {
-      const rows = this.songs.length + 1;
+      const rows = this.songs.length + 2;
       if (a === 'back') return 'exit';
       if (a === 'up') { this.row = (this.row + rows - 1) % rows; this.delArm = -1; }
       if (a === 'down') { this.row = (this.row + 1) % rows; this.delArm = -1; }
@@ -187,20 +309,23 @@ export class Dance {
     if (a === 'back') { if (this.view === 'rec' && this.frames.length > 20) this.finish(); else { this.stopVideo(); this.view = 'list'; } return; }
     if (a === 'ok') {
       if ((this.view === 'rec' || this.view === 'play') && this.yp && this.ytState !== 1) { try { this.yp.playVideo(); } catch (e) { } return; }
+      if ((this.view === 'rec' || this.view === 'play') && this.vEl && this.vEl.paused) { this.vEl.play().then(() => this.needTap = false, () => { }); return; }
       if (this.view === 'rec') this.finish();
     }
     if (this.view === 'play' && (a === 'up' || a === 'down')) {
       this.speed = clamp(this.speed + (a === 'up' ? 1 : -1), 0, 2);
       try { this.yp && this.yp.setPlaybackRate(SPEEDS[this.speed]); } catch (e) { }
+      if (this.vEl) this.vEl.playbackRate = SPEEDS[this.speed];
     }
   }
   activate(row, col) {
-    if (row >= this.songs.length) { this.openForm(); return; }
+    if (row === this.songs.length) { this.openForm(); return; }
+    if (row > this.songs.length) { this.openVForm(); return; }
     this.song = this.songs[row];
-    if (col === 0) this.begin('play');
-    else if (col === 1) this.begin('rec');
+    if (col === 0) { if (this.song.src === 'file' && !(this.song.rec && this.song.rec.length > 10)) this.learn(this.song); else this.begin('play'); }
+    else if (col === 1) { if (this.song.src === 'file') this.learn(this.song); else this.begin('rec'); }
     else {
-      if (this.delArm === row) { this.songs.splice(row, 1); this.save(); this.delArm = -1; this.row = 0; this.msg = 'Deleted.'; }
+      if (this.delArm === row) { const d = this.songs.splice(row, 1)[0]; if (d && d.src === 'file') store.del(d.fid); this.save(); this.delArm = -1; this.row = 0; this.msg = 'Deleted.'; }
       else { this.delArm = row; this.msg = 'Press 🗑 again to delete “' + this.song.title + '”'; }
     }
   }
@@ -210,6 +335,7 @@ export class Dance {
     const v = this.view;
     if (v === 'list' || v === 'form') return this.drawList(g, dt);
     if (v === 'count') return this.drawCount(g, dt);
+    if (v === 'learn') return this.drawLearn(g, dt);
     if (v === 'result') return this.drawResult(g, dt);
     this.drawRun(g, dt);
   }
@@ -218,29 +344,35 @@ export class Dance {
   drawList(g, dt) {
     bg(g, '#2d0b3a', '#7a1f5c');
     txt(g, '💃 DANCE STUDIO • डांस प्रैक्टिस', W / 2, 50, 46, '#fff');
-    txt(g, '1) Add a YouTube song  2) ● Record: dance it once with the video  3) ▶ Practice and get scored', W / 2, 100, 21, '#ffd6f0', 'center', '600');
-    const c = this.cursor(); let hov = null;
-    const max = 6, first = clamp(this.row - max + 2, 0, Math.max(0, this.songs.length + 1 - max));
-    for (let k = 0; k < Math.min(max, this.songs.length + 1 - first); k++) {
+    txt(g, '📁 Your dance video: AI learns the moves, you dance & get scored  •  ▶ YouTube: ● Record once, then practice', W / 2, 100, 20, '#ffd6f0', 'center', '600');
+    const c = this.cursor(), tap = this.takeClick ? this.takeClick() : null; let hov = null, tapped = null;
+    const inR = (p, x, y, w, h) => p && p.x > x && p.x < x + w && p.y > y && p.y < y + h;
+    const total = this.songs.length + 2, max = 6, first = clamp(this.row - max + 2, 0, Math.max(0, total - max));
+    for (let k = 0; k < Math.min(max, total - first); k++) {
       const i = first + k, r = this.rowRect(k), on = i === this.row;
       g.fillStyle = on ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.07)'; rrect(g, r.x, r.y, r.w, r.h, 16); g.fill();
       if (i >= this.songs.length) {
-        txt(g, '+ Add YouTube song  (or send link from phone)', r.x + 24, r.y + r.h / 2, 26, '#ffe066', 'left');
-        if (c && c.x > r.x && c.x < r.x + r.w && c.y > r.y && c.y < r.y + r.h) hov = [i, 0];
+        const file = i > this.songs.length;
+        txt(g, file ? '+ 📁 Add your dance video (AI learns the moves)' : '+ Add YouTube song  (or send link from phone)', r.x + 24, r.y + r.h / 2, 26, file ? '#9dffb0' : '#ffe066', 'left');
+        if (inR(c, r.x, r.y, r.w, r.h)) hov = [i, 0];
+        if (inR(tap, r.x, r.y, r.w, r.h)) tapped = [i, 0];
         continue;
       }
-      const s = this.songs[i];
-      txt(g, s.title.slice(0, 34), r.x + 24, r.y + 22, 26, '#fff', 'left');
-      txt(g, (s.rec ? `✓ steps ${(s.rec[s.rec.length - 1][0] / 100).toFixed(0)}s` : '○ no steps yet') + (s.best ? `  •  best ${s.best}%` : ''), r.x + 24, r.y + 48, 18, s.rec ? '#9dffb0' : '#ffb3b3', 'left', '600');
-      ['▶ Practice', '● Record', '🗑'].forEach((l, cc) => {
-        const b = this.btnRect(k, cc), sel = on && this.col === cc;
-        g.fillStyle = sel ? (cc === 2 ? '#ff6b6b' : '#22e3ff') : 'rgba(0,0,0,0.3)'; rrect(g, b.x, b.y, cc === 2 ? 80 : b.w, b.h, 12); g.fill();
-        txt(g, l, b.x + (cc === 2 ? 40 : b.w / 2), b.y + b.h / 2, 22, sel ? '#001' : '#fff');
-        if (c && c.x > b.x && c.x < b.x + (cc === 2 ? 80 : b.w) && c.y > b.y && c.y < b.y + b.h) hov = [i, cc];
+      const s = this.songs[i], fileS = s.src === 'file';
+      txt(g, (fileS ? '📁 ' : '▶ ') + s.title.slice(0, 32), r.x + 24, r.y + 22, 26, '#fff', 'left');
+      const info = s.rec ? (fileS ? `✓ moves learned ${(s.rec[s.rec.length - 1][0] / 100).toFixed(0)}s` : `✓ steps ${(s.rec[s.rec.length - 1][0] / 100).toFixed(0)}s`) : (fileS ? '○ moves not learned yet – press 🤖 Learn' : '○ no steps yet');
+      txt(g, info + (s.best ? `  •  best ${s.best}%` : ''), r.x + 24, r.y + 48, 18, s.rec ? '#9dffb0' : '#ffb3b3', 'left', '600');
+      ['▶ Practice', fileS ? '🤖 Learn' : '● Record', '🗑'].forEach((l, cc) => {
+        const b = this.btnRect(k, cc), sel = on && this.col === cc, bw = cc === 2 ? 80 : b.w;
+        g.fillStyle = sel ? (cc === 2 ? '#ff6b6b' : '#22e3ff') : 'rgba(0,0,0,0.3)'; rrect(g, b.x, b.y, bw, b.h, 12); g.fill();
+        txt(g, l, b.x + bw / 2, b.y + b.h / 2, 22, sel ? '#001' : '#fff');
+        if (inR(c, b.x, b.y, bw, b.h)) hov = [i, cc];
+        if (inR(tap, b.x, b.y, bw, b.h)) tapped = [i, cc];
       });
     }
     if (hov) { this.row = hov[0]; this.col = hov[1]; }
     this.listT = (this.listT || 0) + dt;
+    if (tapped && this.view === 'list') { this.row = tapped[0]; this.col = tapped[1]; this.activate(tapped[0], tapped[1]); }
     const k = this.view === 'list' ? this.doDwell(hov && this.listT > 1.5 ? 'dz' + hov.join() : null, dt, () => this.activate(hov[0], hov[1])) : 0;
     if (this.msg) txt(g, this.msg, W / 2, H - 120, 24, '#ffe066', 'center', '700');
     txt(g, 'Remote: ↑↓ song • ←→ button • OK • Back = menu    |    Raise hand over a button to pick', W / 2, H - 70, 19, '#e7c6dd', 'center', '600');
@@ -268,9 +400,9 @@ export class Dance {
     bg(g, '#1a0826', '#3d0f4f');
     const vx = 24, vy = 96, vw = 620, vh = 349;
     g.fillStyle = '#000'; rrect(g, vx, vy, vw, vh, 12); g.fill();
-    if (this.yp) this.place(vx, vy, vw, vh); else { this.box.style.display = 'none'; (this.ytErr || 'Loading video…').split('\n').forEach((l, k) => txt(g, l, vx + vw / 2, vy + vh / 2 - 30 + k * 32, 20, '#ffb3b3', 'center', '600')); }
+    if (this.yp || this.vEl) this.place(vx, vy, vw, vh); else { this.box.style.display = 'none'; (this.ytErr || 'Loading video…').split('\n').forEach((l, k) => txt(g, l, vx + vw / 2, vy + vh / 2 - 30 + k * 32, 20, '#ffb3b3', 'center', '600')); }
     const t = this.time(), on = this.playing();
-    if (this.yp && !on) txt(g, 'Press OK on the remote to start the video', vx + vw / 2, vy + vh + 30, 22, '#ffe066');
+    if ((this.yp || this.vEl) && !on) txt(g, 'Press OK (or tap the video) to start  •  OK दबाओ', vx + vw / 2, vy + vh + 30, 22, '#ffe066');
     if (on && t >= this.endT) this.finish();
     if (this.view !== 'rec' && this.view !== 'play') return;
     const ps = this.act, n = ps.length;
