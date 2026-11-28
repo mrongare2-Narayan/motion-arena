@@ -814,7 +814,7 @@ function balloonKeepUp(ctx) {
 }
 
 export const GAMES = [
-  { id: 'raid', name: 'Robo Raid', hi: 'रोबो रेड', icon: '🔫', make: roboRaid, how: 'Point your arm to aim and FIRE. Step right to run, jump onto platforms, squat to duck. Beat the Mega-Bot!', howHi: 'हाथ सीधा करो = गोली, दाएँ हटो = दौड़ो, कूदो, बैठो।' },
+  { id: 'raid', name: 'Robo Raid', hi: 'रोबो रेड', icon: '🔫', make: roboRaid, how: '10 stages! Point your arm = FIRE, step right = run, jump, squat = duck. Bigger guns every 2 stages, Giant/Mini powers, both hands up = SUPER BLAST.', howHi: 'हाथ सीधा = गोली, दाएँ = दौड़ो, कूदो, बैठो। दोनों हाथ ऊपर = सुपर ब्लास्ट।' },
   { id: 'gallery', name: 'Laser Gallery', hi: 'लेज़र निशाना', icon: '🎯', make: laserGallery, how: 'Point your arm at the pop-up robots and UFOs to blast them. Don\'t hit the friendly aliens!', howHi: 'हाथ से निशाना लगाओ, रोबोट उड़ाओ, दोस्त एलियन को मत मारो।' },
   { id: 'draw', name: 'Quick Draw', hi: 'फुर्ती मुकाबला', icon: '🤠', make: quickDraw, how: 'Keep arms down. When it says FIRE, point your arm at the target first! Too early = foul.', howHi: 'हाथ नीचे रखो। FIRE बोले तब सबसे पहले निशाना लगाओ।' },
   { id: 'dash', name: 'Jungle Dash', hi: 'जंगल दौड़', icon: '🏃', make: jungleDash, how: 'Step left/right to change lane, JUMP over logs, SQUAT under branches. Collect coins!', howHi: 'बाएँ-दाएँ हटो, लकड़ी पर कूदो, डाली के नीचे बैठो।' },

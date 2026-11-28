@@ -39,7 +39,7 @@ You will get a link like `https://yourname.github.io/motion-arena/`.
 ## Arena games
 | # | Game | Move |
 |---|------|------|
-| 🆕 | 🔫 Robo Raid – रोबो रेड | Side-scrolling blaster on an alien planet: point an arm to aim + fire, step right to run, jump onto platforms, squat to duck; power-ups (Spread / Rapid / Health), Mega-Bot boss. 1–2 players |
+| 🆕 | 🔫 Robo Raid – रोबो रेड | 10-stage side-scrolling blaster across 5 alien planets: point an arm to aim + fire, step right to run, jump, squat to duck. Every stage harder with its own boss; a bigger gun every 2 stages (Blaster → Double → Plasma → Triple Storm → Mega Laser); life bar (❤ 10/10) + 3 lives; Giant / Mini powers; both hands up = SUPER BLAST; background music; continue from your best stage. 1–2 players |
 | 🆕 | 🎯 Laser Gallery – लेज़र निशाना | Point your arm like a laser at pop-up robots and UFOs (gold = +40), don't hit the pink friendly aliens. 60 s |
 | 🆕 | 🤠 Quick Draw – फुर्ती मुकाबला | Arms down… on FIRE! point first. 5 rounds vs a robot (gets faster) or vs player 2; too early = foul |
 | 1 | 🏃 Jungle Dash – जंगल दौड़ | Step left/right to change lane, jump over logs, squat under branches |
