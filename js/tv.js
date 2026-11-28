@@ -6,6 +6,9 @@ import { EX, routine, makePlan, yogaPlan, planSeconds, LEVELS, FOCUS, todayFocus
 import { Dance } from './dance.js';
 
 const Q = new URLSearchParams(location.search);
+// Cable mode: phone plugged into the TV with a USB-C → HDMI cable. The phone does camera + AI + game,
+// the TV just shows the phone's screen. No Wi-Fi pairing, no second device.
+const CABLE = !!Q.get('cable');
 const cv = document.getElementById('cv'); cv.width = W; cv.height = H;
 const g = cv.getContext('2d');
 function fit() { const s = Math.min(innerWidth / W, innerHeight / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px'; }
@@ -19,6 +22,7 @@ const fx = new FX();
 const ui = new UI(g);
 let state = 'home', stT = 0, def = null, game = null, ctx = null, active = [], readyT = 0, lastFrame = now(), noBodyT = 0, results = null, skipPair = false;
 let lastSec = 'arena', pickSlot = 0, resetArm = false;
+if (CABLE) skipPair = true;
 const best = (() => { try { return JSON.parse(localStorage.getItem('ma_best') || '{}'); } catch (e) { return {}; } })();
 const saveBest = () => { try { localStorage.setItem('ma_best', JSON.stringify(best)); } catch (e) { } };
 const wk = { level: 'med', mins: 15, focus: 'auto' };
@@ -134,15 +138,18 @@ setInterval(() => {
 
 // ---------------- local camera / simulator modes ----------------
 let localPreview = null, sim = null;
-async function startLocalCamera() {
+let camFacing = 'user', camBusy = false;
+async function startLocalCamera(facing = camFacing) {
+  if (camBusy) return; camBusy = true; camFacing = facing;
   // One-device mode: try this device's camera. A TV usually has none – then we simply keep phone pairing (always running).
   try {
     const { startCamera, createTracker, pack } = await import('./pose.js');
-    const video = document.createElement('video'); video.setAttribute('playsinline', '');
+    const video = localVideo || (localVideo = document.createElement('video')); video.setAttribute('playsinline', '');
     camStatus = 'Starting camera…';
-    await startCamera(video, 'user');
-    const tr = await createTracker(2, (s) => camStatus = s);
-    camStatus = 'ok'; localPreview = video;
+    await startCamera(video, facing);
+    const tr = tracker || (tracker = await createTracker(2, (s) => camStatus = s));
+    camStatus = 'ok'; localPreview = video; camBusy = false;
+    if (camLoop) return; camLoop = true;
     let lastT = -1;
     const loop = () => {
       if (video.currentTime !== lastT) { lastT = video.currentTime; try { const r = tr.detect(video); if (r) onPoses('local', pack(r)); } catch (e) { console.warn(e); } }
@@ -150,11 +157,12 @@ async function startLocalCamera() {
     };
     loop();
   } catch (e) {
-    console.warn('local camera failed', e); camStatus = null; localPreview = null;
-    fx.text('No camera on this device – connect your phone 📱', W / 2, 640, '#ffe066', 30);
+    console.warn('local camera failed', e); camStatus = null; localPreview = null; camBusy = false;
+    if (CABLE) showCableStart('Camera nahi chala: ' + (e && e.name === 'NotAllowedError' ? 'camera ki permission do (Allow).' : (e && e.message) || e));
+    else fx.text('No camera on this device – connect your phone 📱', W / 2, 640, '#ffe066', 30);
   }
 }
-let camStatus = null;
+let camStatus = null, localVideo = null, tracker = null, camLoop = false;
 async function startSim() {
   const { Sim } = await import('./sim.js'); sim = new Sim(); netStatus = 'sim';
   setInterval(() => { sim.step(1 / 30); onPoses('sim', sim.poses()); }, 33);
@@ -181,9 +189,17 @@ function act(a) {
   if (state === 'play') { if (game && game.key) game.key(a); return; }
   if (a === 'ok') { goFull(); ui.press(); } else ui.nav(a);
 }
-function goFull() { try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); } catch (e) { } }
+function goFull() {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      if (p && p.then) p.then(lockLandscape, () => { });
+    } else lockLandscape();
+  } catch (e) { }
+}
+function lockLandscape() { if (!CABLE) return; try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => { }); } catch (e) { } }
 addEventListener('keydown', (e) => {
-  if (nameForm.style.display === 'block' || chooser) return;
+  if (nameForm.style.display === 'block' || chooser || cableBox) return;
   const k = e.key, kc = e.keyCode;
   const playingSim = sim && (state === 'play' || state === 'ready' || (state === 'dance' && /rec|play|count/.test(dance.view) && k !== 'Enter'));
   let a = null;
@@ -196,7 +212,7 @@ addEventListener('keydown', (e) => {
 });
 history.pushState({ ma: 1 }, ''); addEventListener('popstate', () => { act('back'); history.pushState({ ma: 1 }, ''); });
 cv.addEventListener('click', (e) => {
-  unlockAudio();
+  unlockAudio(); if (CABLE) goFull();
   const r = cv.getBoundingClientRect(); ui.tap((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H);
 });
 
@@ -387,6 +403,7 @@ function drawSettings() {
   row(260, 'Graphics', 'धीमा टीवी? Low चुनो', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low (fast)']], S.quality, v => { S.quality = v; S.hiQ = v !== 'low'; });
   row(340, 'Sound', 'आवाज़', [[true, 'On'], [false, 'Off']], S.sound, v => S.sound = v);
   row(420, 'Voice coach', 'बोलकर बताएगा (exercise / Raja Bole)', [[true, 'On'], [false, 'Off']], S.voice, v => { S.voice = v; if (v) say('Voice coach on'); });
+  if (Q.get('cam') || CABLE) row(570, 'Camera', 'Front = screen aapki taraf • Back = behtar', [['user', 'Front'], ['environment', 'Back']], camFacing, v => { if (v !== camFacing) { saveCam(v); startLocalCamera(v); } });
   if (ui.btn('reset', 430, 510, 386, 54, { label: resetArm ? '⚠️ Press again to clear' : '🗑 Clear best scores', size: 20, r: 14, color: '#ff6b6b' })) {
     if (resetArm) { for (const k in best) delete best[k]; saveBest(); try { localStorage.removeItem('ma_fit'); } catch (e) { } resetArm = false; fx.text('Cleared', W / 2, 600, '#fff', 36); } else resetArm = true;
   }
@@ -534,7 +551,7 @@ function frame() {
     }
     if (state !== 'play' && state !== 'over') { fx.update(dt); fx.draw(g); }
     ui.end({ cursor: state !== 'dance' || !!ui.hov });
-    if (localPreview && localPreview.readyState >= 2 && state !== 'play') { g.save(); g.globalAlpha = 0.8; g.translate(W - 20, 90); g.scale(-1, 1); g.drawImage(localPreview, 0, 0, 160, 120); g.restore(); }
+    if (localPreview && localPreview.readyState >= 2 && (state === 'home' || state === 'ready')) { g.save(); g.globalAlpha = 0.8; g.translate(W - 20, 90); g.scale(-1, 1); g.drawImage(localPreview, 0, 0, 160, 120); g.restore(); }
   } catch (e) { if (t - errT > 2) { console.error(e); errT = t; } txt(g, 'Error: ' + e.message, W / 2, H / 2, 24, '#f55'); }
   requestAnimationFrame(frame);
 }
@@ -550,16 +567,18 @@ function doDwell(key, dt, fn) {
 }
 const dance = new Dance({ players, fx, cursor: () => ui.cur, doDwell, drawCursor: (c, k) => drawCursor(g, c, k), canvas: cv, tellPhones });
 if (Q.get('sim')) startSim();
+else if (CABLE) { /* start screen is shown below, once its code is defined */ }
 else { startPeer(); if (Q.get('cam')) startLocalCamera(); }
 // First screen: always ask which device this is (unless the link already says so: ?tv=1, ?cam=1, ?sim=1).
 let chooser = null;
-if (!Q.get('cam') && !Q.get('sim') && !Q.get('tv')) {
+if (!Q.get('cam') && !Q.get('sim') && !Q.get('tv') && !CABLE) {
   const d = chooser = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:20;background:radial-gradient(1200px 600px at 50% -10%,#3a1c7a,#0d0f2b);color:#fff;display:flex;align-items:center;justify-content:center;font:20px system-ui,"Noto Sans","Noto Sans Devanagari",sans-serif;text-align:center;padding:16px;overflow:auto';
   const B = 'display:block;width:100%;box-sizing:border-box;text-align:left;color:#fff;background:#171a3d;border:3px solid transparent;border-radius:16px;padding:14px 18px;margin:10px 0;font:inherit;text-decoration:none;outline:none';
   d.innerHTML = '<div style="max-width:620px;width:100%"><div style="font-size:40px;font-weight:800">🕺 Motion Arena</div><p style="color:#c9d2ff;margin:6px 0 14px">Ye kaunsa device hai? / Which device is this?</p>' +
     '<button class="ch" data-v="tv" style="' + B + '"><b style="font-size:24px">📺 This is the TV</b><br><span style="color:#a3a8c8">TV / badi screen – yahan game dikhega</span></button>' +
     '<a class="ch" href="phone.html" style="' + B + '"><b style="font-size:24px">📱 This is the phone camera</b><br><span style="color:#a3a8c8">Phone camera banega – TV ka code daalo</span></a>' +
+    '<a class="ch" href="tv.html?cable=1" style="' + B + '"><b style="font-size:24px">🔌 Cable mode (phone → TV)</b><br><span style="color:#a3a8c8">Phone ko USB‑C → HDMI cable se TV se jodo – phone hi camera + game</span></a>' +
     '<a class="ch" href="tv.html?cam=1" style="' + B + '"><b style="font-size:24px">💻 One device mode</b><br><span style="color:#a3a8c8">Isi device ka camera + game (laptop / phone cast)</span></a></div>';
   document.body.appendChild(d);
   const items = [...d.querySelectorAll('.ch')];
@@ -568,11 +587,60 @@ if (!Q.get('cam') && !Q.get('sim') && !Q.get('tv')) {
   d.querySelector('[data-v=tv]').onclick = () => { unlockAudio(); d.remove(); chooser = null; try { history.replaceState(null, '', 'tv.html?tv=1'); } catch (e) { } };
   d.addEventListener('keydown', (e) => {
     const k = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { items[(k + 1) % 3].focus(); e.preventDefault(); }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { items[(k + 2) % 3].focus(); e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { items[(k + 1) % items.length].focus(); e.preventDefault(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { items[(k + items.length - 1) % items.length].focus(); e.preventDefault(); }
     e.stopPropagation();
   });
   setTimeout(() => { items[0].focus(); hl(); }, 50);
 }
+// ---------------- Cable mode start screen ----------------
+function saveCam(v) { camFacing = v; try { localStorage.setItem('ma_cam', v); } catch (e) { } }
+try { const c = localStorage.getItem('ma_cam'); if (c === 'user' || c === 'environment') camFacing = c; } catch (e) { }
+let wakeLock = null;
+async function keepAwake() {
+  try { if (navigator.wakeLock && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { }
+}
+document.addEventListener('visibilitychange', () => { if (CABLE && document.visibilityState === 'visible') keepAwake(); });
+let cableBox = null;
+function showCableStart(err) {
+  if (cableBox) cableBox.remove();
+  const d = cableBox = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:20;background:radial-gradient(1200px 600px at 50% -10%,#3a1c7a,#0d0f2b);color:#fff;overflow:auto;font:17px/1.45 system-ui,"Noto Sans","Noto Sans Devanagari",sans-serif;padding:16px;box-sizing:border-box';
+  const btn = 'font:inherit;font-weight:800;border:3px solid transparent;border-radius:14px;padding:12px 16px;cursor:pointer;outline:none';
+  d.innerHTML = '<div style="max-width:900px;margin:0 auto">' +
+    '<div style="font-size:30px;font-weight:800">🔌 Cable mode <span style="color:#a3a8c8;font-size:18px;font-weight:600">phone → USB‑C → HDMI → TV</span></div>' +
+    (err ? '<div style="background:#5a1730;border-radius:12px;padding:10px 14px;margin:10px 0">⚠️ ' + String(err).replace(/[<>&]/g, '') + '</div>' : '') +
+    '<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px">' +
+    '<div style="flex:1 1 320px;background:#171a3d;border-radius:16px;padding:12px 16px"><b>Setup / सेटअप</b><ol style="margin:6px 0 0;padding-left:20px">' +
+    '<li>Cable phone me lagao, dusra end TV ke <b>HDMI</b> port me. TV remote se <b>Input/Source → HDMI</b> chuno.</li>' +
+    '<li>TV par phone ki screen dikhni chahiye. Na dikhe to aapka phone video‑out support nahi karta.</li>' +
+    '<li>Phone ko <b>aada (landscape)</b> stand par rakho, TV ke paas, kamar ki unchai par, aapki taraf. 2–3 meter peeche khade ho.</li>' +
+    '<li>Charging wala adapter ho to charger bhi lagao – camera + game me battery jaldi khatam hoti hai.</li></ol></div>' +
+    '<div style="flex:1 1 260px;background:#171a3d;border-radius:16px;padding:12px 16px"><b>Kaunsa camera? / Which camera?</b>' +
+    '<button data-f="user" style="' + btn + ';display:block;width:100%;margin:8px 0;text-align:left;color:#fff;background:#232858">🤳 Front camera<br><span style="font-weight:600;color:#a3a8c8;font-size:15px">Phone ki screen aapki taraf</span></button>' +
+    '<button data-f="environment" style="' + btn + ';display:block;width:100%;margin:8px 0;text-align:left;color:#fff;background:#232858">📷 Back camera <span style="color:#7dff9a">(behtar, wide)</span><br><span style="font-weight:600;color:#a3a8c8;font-size:15px">Phone ki peeth aapki taraf – game TV par dekho</span></button></div></div>' +
+    '<button id="cb-go" style="' + btn + ';display:block;width:100%;margin:14px 0 6px;font-size:26px;background:#22e3ff;color:#06102a">▶ Start / शुरू करो</button>' +
+    '<div style="color:#a3a8c8;font-size:14px;text-align:center">Screen full ho jayegi aur band nahi hogi. Wapas aane ke liye Back dabao. Game ke andar haath upar karke button par rakho.</div></div>';
+  document.body.appendChild(d);
+  const fb = [...d.querySelectorAll('[data-f]')];
+  const mark = () => fb.forEach(b => b.style.borderColor = b.dataset.f === camFacing ? '#22e3ff' : 'transparent');
+  fb.forEach(b => b.onclick = () => { saveCam(b.dataset.f); mark(); });
+  mark();
+  const go = d.querySelector('#cb-go');
+  go.onclick = () => {
+    unlockAudio(); goFull(); keepAwake();
+    d.remove(); cableBox = null;
+    startLocalCamera(camFacing);
+  };
+  d.addEventListener('keydown', (e) => {
+    const items = [...fb, go], k = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { items[(k + 1) % items.length].focus(); e.preventDefault(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { items[(k + items.length - 1) % items.length].focus(); e.preventDefault(); }
+    if (e.key === 'Enter' && document.activeElement && items.includes(document.activeElement)) { document.activeElement.click(); e.preventDefault(); }
+    e.stopPropagation();
+  });
+  setTimeout(() => go.focus(), 50);
+}
+if (CABLE) showCableStart();
 window.__ma = { get conns() { return conns.length; }, dance, players, get state() { return state; }, go, startGame, act, ARENA, EX, YOGA_BIG, workoutDef, exDef, get game() { return game; }, S, ui };
 frame();

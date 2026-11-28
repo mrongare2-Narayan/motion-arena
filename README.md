@@ -31,6 +31,7 @@ You will get a link like `https://yourname.github.io/motion-arena/`.
 **2 players:** dono log phone ke frame mein side‑by‑side khade ho jao (left = P1 blue, right = P2 pink). Game shuru hote waqt jitne log dikhte hain utne players ban jaate hain. Do phone bhi jod sakte ho – har phone ek player.
 
 ## If the TV browser doesn't work / अगर टीवी पर न चले
+- **Cable mode (`tv.html?cable=1`):** phone plugged into the TV with a USB‑C → HDMI cable (phone must support DisplayPort Alt Mode / video out). Phone runs camera + AI + game; TV shows the phone screen. Start screen lets you pick front/back camera, then goes fullscreen, locks landscape and keeps the screen awake. No Wi‑Fi pairing. Camera can be switched later in Settings.
 - **Cast mode:** phone par “One device mode” kholo, phone stand par player ki taraf rakho, aur phone screen ko TV par **Cast / Screen mirror** karo.
 - **Laptop:** laptop HDMI se TV par lagao, laptop par “This is the TV” kholo.
 - Pairing needs internet once (free PeerJS server, 0.peerjs.com). After pairing, data goes directly phone → TV on your Wi‑Fi.
