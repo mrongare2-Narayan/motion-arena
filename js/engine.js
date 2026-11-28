@@ -342,3 +342,50 @@ export function say(text) {
   if (!S.voice || !window.speechSynthesis) return;
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1; u.lang = 'en-IN'; speechSynthesis.speak(u); } catch (e) { }
 }
+
+// ---------- background music (original chiptune, made in code) ----------
+// Call musicTick() every frame while a game runs. Notes are only scheduled ~0.25 s ahead,
+// so the music stops by itself when the game is paused or left.
+const MUS = { next: 0, step: 0, last: -9, song: -1 };
+let NOISE = null, MBUS = null;
+const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function vAt(freq, t0, dur, type, vol, slide = 0) {
+  const o = AC.createOscillator(), gn = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
+  gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  o.connect(gn); gn.connect(MBUS); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function nAt(t0, dur, vol, hp = 6000) {
+  if (!NOISE) { NOISE = AC.createBuffer(1, AC.sampleRate * 0.3, AC.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), gn = AC.createGain();
+  s.buffer = NOISE; f.type = 'highpass'; f.frequency.value = hp;
+  gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  s.connect(f); f.connect(gn); gn.connect(MBUS); s.start(t0); s.stop(t0 + dur + 0.02);
+}
+// chord roots/tones as MIDI notes; melody = chord-tone index per eighth note (-1 = rest)
+const SONGS = [
+  { bpm: 138, prog: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], mel: [2, -1, 1, 2, -1, 0, 1, -1, 2, -1, 1, 0, 1, -1, 2, -1] },
+  { bpm: 146, prog: [[52, 55, 59], [48, 52, 55], [50, 53, 57], [47, 50, 54]], mel: [0, 1, 2, -1, 2, 1, 0, -1, 1, -1, 2, -1, 0, 1, 2, 1] },
+  { bpm: 128, prog: [[50, 53, 57], [55, 58, 62], [53, 57, 60], [57, 61, 64]], mel: [2, -1, -1, 1, 0, -1, 1, 2, -1, 2, 1, -1, 0, -1, -1, -1] },
+];
+export function musicTick(song = 0, boss = false) {
+  if (!S.sound || S.music === false || !AC || AC.state !== 'running') return;
+  if (!MBUS) { MBUS = AC.createGain(); MBUS.gain.value = 0.55; MBUS.connect(AC.destination); }
+  const now = AC.currentTime, sg = SONGS[song % SONGS.length];
+  if (now - MUS.last > 0.4 || MUS.next < now || MUS.song !== song) { MUS.next = now + 0.06; if (MUS.song !== song) MUS.step = 0; }
+  MUS.last = now; MUS.song = song;
+  const sp = 30 / (sg.bpm * (boss ? 1.15 : 1));
+  while (MUS.next < now + 0.25) {
+    const st = MUS.step, t0 = MUS.next, bar = Math.floor(st / 8) % 4, b = st % 8;
+    let ch = sg.prog[bar]; if (boss && ch[1] - ch[0] === 4) ch = [ch[0], ch[1] - 1, ch[2]]; // darker (minor) for bosses
+    if (b === 0 || b === 3 || b === 4 || b === 6) vAt(mf(ch[0] - 12), t0, sp * 1.6, 'triangle', 0.16);
+    vAt(mf(ch[st % 3] + 12), t0, sp * 0.7, 'square', 0.022);
+    const m = sg.mel[st % 16];
+    if (m >= 0 && Math.floor(st / 16) % 2 === 1) vAt(mf(ch[m] + 24), t0, sp * 1.5, 'square', 0.03);
+    if (b === 0 || b === 4) vAt(150, t0, 0.18, 'sine', 0.25, -110);
+    if (b === 2 || b === 6) nAt(t0, 0.12, 0.09, 1800);
+    nAt(t0, 0.03, boss ? 0.035 : 0.022, 7000);
+    MUS.step++; MUS.next += sp;
+  }
+}
