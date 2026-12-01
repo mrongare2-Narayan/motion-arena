@@ -7,6 +7,7 @@ import { Dance } from './dance.js';
 import { PlayerTracker } from './tracking.js';
 import { VideoReceiver } from './videodance.js';
 import { Voice } from './mantra.js';
+import { gymScreens, GYM_STATES } from './gym/screens.js';
 
 const Q = new URLSearchParams(location.search);
 // Cable mode: phone plugged into the TV with a USB-C → HDMI cable. The phone does camera + AI + game,
@@ -206,6 +207,7 @@ function back() {
   if (state === 'pause') { state = 'play'; return; }
   if (state === 'ready' || state === 'over') { go(def && def.sec ? def.sec : 'home'); return; }
   if (state === 'dance') { if (dance.input('back') === 'exit') { dance.exit(); go('home'); } return; }
+  if (GYM_STATES.includes(state)) { go(gym.backTo(state)); return; }
   if (state !== 'home') { hideNameForm(); go('home'); }
 }
 function act(a) {
@@ -288,7 +290,7 @@ function bgMenu(a, b) { bg(g, a, b); sparkle(g, ui.t); players.forEach(p => p.pr
 // ---------------- screens ----------------
 const SECTIONS = [
   { id: 'arena', icon: '🎮', label: 'Arena', sub: 'खेल', desc: `${ARENA.length} motion games • 1–2 players`, color: '#22e3ff' },
-  { id: 'exercise', icon: '💪', label: 'Exercise', sub: 'व्यायाम', desc: 'Rep counter + auto workout plan', color: '#ff9a3b' },
+  { id: 'exercise', icon: '💪', label: 'Exercise', sub: 'व्यायाम', desc: 'Virtual gym • rep counter • muscle map', color: '#ff9a3b' },
   { id: 'yoga', icon: '🧘', label: 'Yoga', sub: 'योग', desc: 'Asanas, flow & breathing', color: '#7dff9a' },
   { id: 'dance', icon: '💃', label: 'Dance', sub: 'डांस', desc: 'Dance to your own videos & YouTube', color: '#ff4fa3' },
 ];
@@ -557,10 +559,12 @@ function drawPause() {
   g.fillStyle = 'rgba(5,5,20,0.8)'; g.fillRect(0, 0, W, H);
   txt(g, '⏸ PAUSED • रुका हुआ', W / 2, 150, 56, '#fff');
   ptxt(g, def.name, W / 2, 210, 26, '#c9d2ff', 'center', '700');
-  const opts = [['resume', '▶', 'Resume', 'जारी रखो'], ['restart', '↻', 'Restart', 'फिर से'], ['menu', '☰', 'Menu', 'मेन्यू']];
+  const opts = [['resume', '▶️', 'Resume', 'जारी रखो'], ['restart', '🔁', 'Restart', 'फिर से'], ['menu', '🏠', 'Menu', 'मेन्यू']];
+  if (game.finish) opts.splice(2, 0, ['finish', '🏁', 'Finish & save', 'खत्म करो']);
+  const bw = opts.length > 3 ? 280 : 320, gap = opts.length > 3 ? 20 : 40, bx = (W - (opts.length * bw + (opts.length - 1) * gap)) / 2;
   opts.forEach(([id, ic, l, sb], i) => {
-    if (ui.btn('p_' + id, W / 2 - 520 + i * 360, 300, 320, 140, { layout: 'card', icon: ic === '▶' ? '▶️' : ic === '↻' ? '🔁' : '🏠', label: l, sub: sb, size: 32 })) {
-      if (id === 'resume') state = 'play'; else if (id === 'restart') startGame(def, true); else go(def.sec || 'home');
+    if (ui.btn('p_' + id, bx + i * (bw + gap), 300, bw, 140, { layout: 'card', icon: ic, label: l, sub: sb, size: 30 })) {
+      if (id === 'resume') state = 'play'; else if (id === 'restart') startGame(def, true); else if (id === 'finish') { game.finish(); state = 'play'; } else go(def.sec || 'home');
     }
   });
   players.forEach(p => p.present && drawAvatar(g, p, { alpha: 0.3 }));
@@ -569,7 +573,8 @@ function drawOver(dt) {
   fx.update(dt); game.draw(g);
   g.fillStyle = 'rgba(5,5,20,0.84)'; g.fillRect(0, 0, W, H);
   const r = results;
-  if (r.summary) {
+  if (game.drawSummary) game.drawSummary(g);
+  else if (r.summary) {
     txt(g, def.sec === 'yoga' ? '🙏 NAMASTE • बहुत बढ़िया!' : '🏆 WELL DONE • शाबाश!', W / 2, 80, 50, '#fff');
     r.summary.forEach((l, i) => ptxt(g, l.length > 90 ? l.slice(0, 88) + '…' : l, W / 2, 150 + i * 40, i === 0 ? 30 : 22, i === 0 ? '#ffe066' : '#e6e9ff', 'center', '700'));
     if (r.isBest) txt(g, '🏆 NEW BEST! नया रिकॉर्ड: ' + Math.max(...r.sc), W / 2, 440, 34, '#ffe066');
@@ -617,7 +622,7 @@ function frame() {
     switch (state) {
       case 'home': drawHome(); break;
       case 'arena': drawArena(); break;
-      case 'exercise': drawExercise(); break;
+      case 'exercise': case 'gymday': case 'gymlib': case 'gymex': case 'gymstats': gym.draw(state); break;
       case 'yoga': drawYoga(); break;
       case 'players': drawPlayers(); break;
       case 'settings': drawSettings(); break;
@@ -675,6 +680,7 @@ function doDwell(key, dt, fn) {
   if (dw.t >= S.dwell) { dw = { key: null, t: -0.6 }; fn(); return 0; }
   return Math.max(0, dw.t / S.dwell);
 }
+const gym = gymScreens({ g, ui, header, credit, back, go, startGame, bgMenu, players });
 const dance = new Dance({ players, fx, cursor: () => ui.cur, takeClick: () => { const c = ui.click; ui.click = null; return c; }, doDwell, drawCursor: (c, k) => drawCursor(g, c, k), canvas: cv, tellPhones });
 if (Q.get('sim')) startSim();
 else if (CABLE) { /* start screen is shown below, once its code is defined */ }
@@ -752,5 +758,5 @@ function showCableStart(err) {
   setTimeout(() => go.focus(), 50);
 }
 if (CABLE) showCableStart();
-window.__ma = { get conns() { return conns.length; }, onPoses, trackers, get tracker() { return tracker; }, get camStatus() { return camStatus; }, get lockK() { return lockK; }, get readyPhase() { return readyPhase; }, dance, goDance, players, get state() { return state; }, go, startGame, act, ARENA, EX, YOGA_BIG, workoutDef, exDef, get game() { return game; }, S, ui };
+window.__ma = { get conns() { return conns.length; }, onPoses, trackers, get tracker() { return tracker; }, get camStatus() { return camStatus; }, get lockK() { return lockK; }, get readyPhase() { return readyPhase; }, dance, goDance, players, get state() { return state; }, go, startGame, act, ARENA, EX, YOGA_BIG, workoutDef, exDef, get game() { return game; }, S, ui, gym };
 frame();

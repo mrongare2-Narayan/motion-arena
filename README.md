@@ -2,7 +2,7 @@
 
 Your body is the controller. Any smartphone's (Android / iPhone) front camera tracks your body with on‑device AI
 (MediaPipe Pose) and sends only body points (no video) over Wi‑Fi to the TV, where your
-stick‑figure copies every move. Four sections – **Arena** (21 games), **Exercise** (rep counting + auto workout plan),
+stick‑figure copies every move. Four sections – **Arena** (21 games), **Exercise** (virtual gym: rep counting, workout days, muscle map),
 **Yoga** (guided flow, asanas, breathing) and **Dance Studio** – for 1 or 2 players. Every button can be chosen with the
 TV remote **or by raising a hand and holding it on the button** (pause during a game: hold the hand on ⏸ top‑left).
 
@@ -67,14 +67,20 @@ You will get a link like `https://yourname.github.io/motion-arena/`.
 | 16 | 🎨 Paint Splash – रंग भरो | Paint the wall with your hands (2P: most colour wins) |
 | 17 | 🎈 Balloon Keep‑Up – गुब्बारा | Keep balloons in the air with hands/head |
 
-## 💪 Exercise
-- **Auto workout plan:** choose Level (Easy/Medium/Hard), Time (10–30 min) and Focus (Auto changes daily: full body,
-  legs, arms & chest, cardio). The app builds the schedule itself: warm‑up → rounds of sets (e.g. push‑ups → squats →
-  jumping jacks) with rest in between → cool‑down stretches + breathing. Reps grow slowly as you complete workouts.
-- **Single exercise:** 60‑second rep counter (squats, jacks, push‑ups, high knees, crunches, punches, overhead reach,
-  toe touches, side bends) or 30‑second hold (plank, wall sit, balance).
-- Push‑ups / plank: put the phone low and to your side (side view).
-- Streak, workouts done and minutes are saved on the TV. A voice coach can call out each exercise (Settings).
+## 💪 Exercise – Virtual Gym
+- **Workout days:** Chest, Shoulder, Back, Arm, Leg, Core, Full Body, Cardio, HIIT, Fat Loss, Strength, Mobility,
+  Recovery + **My Workout** (your own list from the library). Warm‑up → sets × reps with rest → cool‑down.
+  Change sets, rest, level, equipment (bodyweight / dumbbells or water bottles) and reps (−/+) before starting.
+- **56 exercises** (js/gym/library.js), each with muscles, how‑to, safety tips and form checks.
+- **Rep counter** (js/gym/counter.js): every rep must go through the full range and come back.
+  Half reps, cheating (swinging, elbows flying up, sagging hips, knees caving in) and too‑fast reps are shown
+  but **not counted**. The AI coach shows one tip at a time (English + Hindi) and speaks the count.
+- **Muscle map** (js/gym/bodymap.js): front/back body, red = main muscles, orange = secondary, yellow = supporting,
+  glowing with your movement. It is an *estimate* from the exercise – the camera does not measure muscles.
+- **Progress:** points, XP & level, form %, calories (estimate from body weight), records, 14‑day chart, muscles
+  trained this week. Targets go up a little when you ace a workout and down when you struggle.
+- Side‑view exercises (push‑ups, plank, rows…): put the phone low and to your side.
+- Tests: `node test/gym.test.mjs` (simulated bodies: full, half, cheated and fast reps).
 
 ## 🧘 Yoga
 Yoga Flow (11 asanas with holds + breathing), Yoga Freeze game, Breathing (2 min), or practise one asana.
