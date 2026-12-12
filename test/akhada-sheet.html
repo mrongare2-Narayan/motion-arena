@@ -1,0 +1,20 @@
+<!doctype html><html><body style="margin:0;background:#222"><canvas id="c" width="1800" height="2400"></canvas>
+<script type="module">
+import { solve, poseAt, drawGuru } from '../js/akhada/guru.js';
+import { MOVES, frameSet } from '../js/akhada/moves.js';
+import '../js/akhada/library2.js';
+const g = c.getContext('2d'); g.fillStyle='#3a1a10'; g.fillRect(0,0,1800,2400);
+let y = 10;
+const from = +new URLSearchParams(location.search).get('from') || 0;
+for (const mv of Object.values(MOVES).slice(from, from + 12)) {
+  g.fillStyle='#fff'; g.font='bold 18px sans-serif'; g.fillText(mv.id, 10, y+18);
+  let x = 10;
+  for (const view of ['front','side']) {
+    const fr = mv.frames && mv.frames[view]; if (!fr) continue;
+    fr.forEach((f,i) => { const J = solve(poseAt(fr, 0, 1, view).pose && f, view); drawGuru(g, J, x+90, y+185, 42, { equip: mv.eq }); x += 180; });
+    x += 30;
+  }
+  y += 200;
+}
+window.done = true;
+</script></body></html>
