@@ -36,6 +36,11 @@ You will get a link like `https://yourname.github.io/motion-arena/`.
 - **Laptop:** laptop HDMI se TV par lagao, laptop par “This is the TV” kholo.
 - Pairing needs internet once (free PeerJS server, 0.peerjs.com). After pairing, data goes directly phone → TV on your Wi‑Fi.
 
+## 🏏 Sports – Cricket Live Studio
+Separate module in `cricket/` (home → 🏆 Sports → Cricket Live): ball-by-ball scoring, phone cameras over WebRTC,
+live viewer link, result poster. It does not touch the games. Setup, two-phone test and limitations: [`cricket/README.md`](cricket/README.md).
+Tests: `node test/cricket-scoring.test.mjs`.
+
 ## Mantra voice check (Dhanush Astra)
 - The TV/phone reads the mantra aloud once (Hindi voice), then listens. Speech recognition (`hi-IN`) turns your voice into text and it is fuzzy-matched against the mantra (Devanagari → simple sound key), so small pronunciation differences are fine.
 - **Where the mic is:** Cable mode / One device mode → that device's mic. TV + phone mode → the **phone's** mic (a 🎤 banner shows on the phone; tap it if the phone asks). Allow the microphone once when asked.
