@@ -11,8 +11,9 @@ def adb(*a, check=True):
 
 
 def shot(name):
+    png = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], check=True, capture_output=True).stdout
     with open(f'shots/{name}.png', 'wb') as f:
-        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], check=True, capture_output=True).stdout)
+        f.write(png)
 
 
 class Page:
@@ -61,7 +62,9 @@ def until(what, fn, secs=90):
             if last: print('ok:', what, '->', last); return last
         except Exception as e: last = repr(e)
         time.sleep(1)
-    shot('FAILED'); print(adb('logcat', '-d', '-t', '400')); sys.exit(f'FAILED: {what} (last: {last})')
+    try: shot('FAILED'); print(adb('logcat', '-d', '-t', '400'))
+    except subprocess.CalledProcessError: print('the emulator itself is not answering')
+    sys.exit(f'FAILED: {what} (last: {last})')
 
 
 def tap_text(pattern):
