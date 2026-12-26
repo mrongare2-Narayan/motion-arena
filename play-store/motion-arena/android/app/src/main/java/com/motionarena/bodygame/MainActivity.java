@@ -1,6 +1,7 @@
 package com.motionarena.bodygame;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -244,9 +245,11 @@ public class MainActivity extends Activity {
         });
     }
 
+    // Android 12 and older. Newer versions use the OnBackInvokedCallback registered in onCreate.
     @Override
+    @SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
-    public void onBackPressed() { // Android 12 and older
+    public void onBackPressed() {
         goBack();
     }
 
