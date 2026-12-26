@@ -30,6 +30,9 @@ try {
   adb('install', '-r', '-g', apk); adb('logcat', '-c');
   sh('settings put secure immersive_mode_confirmations confirmed'); // Android's own one-time "Viewing full screen" box takes the Back key until it is closed
   ok(!/android.permission.INTERNET/.test(sh(`dumpsys package ${PKG}`)), 'no internet permission');
+  // a freshly booted emulator is still busy: its home screen can hang and then jump in front of the app. Wait until it is idle.
+  sh('input keyevent 3'); for (let i = 0; i < 20; i++) { const load = parseFloat(sh('cat /proc/loadavg')); if (load < 3 && !/Not Responding/.test(sh('dumpsys window | grep mCurrentFocus'))) break; if (/Not Responding/.test(sh('dumpsys window | grep mCurrentFocus'))) sh('am force-stop com.google.android.apps.nexuslauncher'); await sleep(3000); }
+  say('  load before start:', sh('cat /proc/loadavg'));
   sh(`am start -W -n ${PKG}/.MainActivity`); await connect();
   if (process.argv[4] === 'old') { // a phone whose WebView was never updated must get a clear message, not an empty screen
     await until(`/WebView/.test(document.getElementById('app').textContent)`, 40000, 'very old WebView: asks to update'); shot('old'); throw null;
@@ -58,7 +61,11 @@ try {
   await click('.hero [data-start]'); await sleep(500); await click('[data-go="1"]'); await until(`!!document.querySelector('[data-perm]')`, 20000, 'camera refused → clear message with the timer option'); await sleep(1500); shot('9-denied');
 } catch (e) { if (e) ok(false, e.message); try { shot('error'); } catch (x) { } }
 const log = sh('logcat -d'); writeFileSync(`${dir}/logcat.txt`, log);
-ok(!new RegExp(`FATAL EXCEPTION[\\s\\S]{0,200}${PKG}`).test(log), 'no crash');
+// Java crash, native crash (the WebView's graphics run inside the app process), "not responding", or killed by the system
+const bad = log.split('\n').filter(l => /FATAL EXCEPTION|Fatal signal|ANR in|Render process.*(crash|kill|gone)|lowmemorykiller.*akhada/i.test(l) || (/ActivityManager|ActivityTaskManager/.test(l) && /has died|Killing/.test(l) && l.includes(PKG) && !/from pid|force.?stop|permissions? revoked/i.test(l)));
+const dump = log.split('\n').filter(l => / F DEBUG /.test(l)).slice(0, 45);
+ok(!bad.some(l => l.includes(PKG) || /Fatal signal.*akhada|Render process/i.test(l)), 'no crash'); say([...bad.slice(0, 15), ...dump].join('\n'));
+if (fails) say('  process:', (() => { try { return sh(`pidof ${PKG}`); } catch (e) { return 'gone'; } })(), '\n' + sh('logcat -d -b events').split('\n').filter(l => /am_|wm_/.test(l) && /akhadafit|nexuslauncher/.test(l)).slice(-40).join('\n'));
 say(log.split('\n').filter(l => / (E|W) Akhada/.test(l)).slice(0, 15).join('\n'));
 if (process.env.GITHUB_ACTIONS) console.log(`::${fails ? 'error' : 'notice'} title=Device test::${lines.join('%0A')}`);
 process.exit(fails ? 1 : 0);
