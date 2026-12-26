@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const [apk, dir] = process.argv.slice(2), PKG = 'com.akhadafit.app'; mkdirSync(dir, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 28, timeout: 60000 }), sh = (c) => adb('shell', c).toString().trim();
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-let fails = 0; const lines = [], say = (...a) => { lines.push(a.join(' ')); console.log(...a); }, ok = (c, m) => { say(c ? '✓' : '✗ FAIL', m); if (!c) fails++; };
+let diag = '', fails = 0; const lines = [], say = (...a) => { lines.push(a.join(' ')); console.log(...a); }, ok = (c, m) => { say(c ? '✓' : '✗ FAIL', m); if (!c) { fails++; try { say('  focus:', sh('dumpsys window | grep mCurrentFocus'), '• page:', diag); } catch (e) { } } };
 const shot = (n) => writeFileSync(`${dir}/${n}.png`, adb('exec-out', 'screencap', '-p'));
 let ws, n = 0; const wait = new Map();
 async function connect() {
@@ -20,12 +20,15 @@ async function connect() {
   throw new Error('page did not open');
 }
 const js = (expression) => new Promise((r, j) => { const id = ++n, t = setTimeout(() => j(new Error('no answer: ' + expression)), 20000); wait.set(id, (x) => { clearTimeout(t); r(x.exceptionDetails ? 'ERR ' + JSON.stringify(x.exceptionDetails).slice(0, 300) : x.result.value); }); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } })); });
-const until = async (expr, ms, m) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await js(expr).catch(() => null); if (v === true) break; await sleep(700); } ok(v === true, `${m} (${((Date.now() - t) / 1000).toFixed(0)} s)`); return v === true; };
+const until = async (expr, ms, m) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await js(expr).catch(() => null); if (v === true) break; await sleep(700); }
+  if (v !== true) diag = await js(`location.pathname + ' ' + (window.__ak ? __ak.screen + ' sessions=' + __ak.AK.sessions.length + ' run=' + ${state} : 'no app')`).catch(e => e.message);
+  ok(v === true, `${m} (${((Date.now() - t) / 1000).toFixed(0)} s)`); return v === true; };
 const click = (s) => js(`document.querySelector(${JSON.stringify(s)}).click()`), state = `(__ak._test.run||{}).state`;
 const landscape = () => { const m = /cur=(\d+)x(\d+)/.exec(sh('dumpsys window displays')); return +m[1] > +m[2]; };
 
 try {
   adb('install', '-r', '-g', apk); adb('logcat', '-c');
+  sh('settings put secure immersive_mode_confirmations confirmed'); // Android's own one-time "Viewing full screen" box takes the Back key until it is closed
   ok(!/android.permission.INTERNET/.test(sh(`dumpsys package ${PKG}`)), 'no internet permission');
   sh(`am start -W -n ${PKG}/.MainActivity`); await connect();
   if (process.argv[4] === 'old') { // a phone whose WebView was never updated must get a clear message, not an empty screen
@@ -44,6 +47,7 @@ try {
   await click('.hero [data-start]'); await sleep(500); await click('[data-go="0"]'); await sleep(4000); ok(await js(`${state} === 'play'`), 'timer workout runs'); shot('4-timer');
   sh('input keyevent 3'); await sleep(2500); sh(`am start -W -n ${PKG}/.MainActivity`); await sleep(2500); ok(await js(`${state} === 'pause'`), 'paused after going to the background'); shot('5-pause');
   sh('input keyevent 4'); await sleep(700); ok(await js(`${state} === 'play'`), 'Back resumes');
+  for (let i = 0; i < 6; i++) { await js(`__ak._test.run.game.key('ok')`); await sleep(400); } // skip ahead past the first set: an empty workout is not saved
   await js('__ak._test.run.game.finish()'); await sleep(2500); shot('6-over'); sh('input keyevent 4'); await sleep(1500); ok(await js(`__ak.screen === 'prog' && __ak.AK.sessions.length === 1`), 'saved, progress opens'); shot('7-progress');
   // guide page and back, then saved data survives a restart
   await click('[data-tab=home]'); await click('a[href="guide.html"]'); await until(`/guide.html$/.test(location.href) && document.readyState === 'complete'`, 10000, 'guide opens'); await sleep(1000); shot('8-guide');
