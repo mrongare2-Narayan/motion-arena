@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env: { ANDROID_AVD_HOME: /home/runner/.android/avd } # avdmanager and emulator otherwise look in different folders
-    strategy: { fail-fast: false, matrix: { include: [{ api: 31, gpu: swiftshader_indirect }, { api: 35, gpu: swiftshader_indirect }, { api: 36, gpu: swangle_indirect }] } }
+    strategy: { fail-fast: false, matrix: { api: [31, 35, 36] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -53,8 +53,9 @@ jobs:
         timeout-minutes: 14
         run: |
           adb start-server > adb.log 2>&1 < /dev/null
-          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory 4096 -camera-front emulated -camera-back emulated > emu.log 2>&1 < /dev/null &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle_indirect -memory 4096 -camera-front emulated -camera-back emulated > emu.log 2>&1 < /dev/null &
           PID=$!
+          # swangle: with swiftshader_indirect the emulator program itself died at random when the AI started on the GPU
           for i in $(seq 1 90); do
             [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && echo "booted after $((i * 3)) s" && exit 0
             kill -0 $PID 2>/dev/null || { echo "emulator stopped"; break; }
