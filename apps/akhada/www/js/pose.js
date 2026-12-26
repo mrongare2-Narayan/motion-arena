@@ -47,7 +47,7 @@ const OPTS = (model, delegate, numPoses) => ({
 });
 
 // Some phones' graphics drivers crash the whole page when the AI starts on the GPU. A mark is set before trying and removed
-// after it has worked for a while; if the mark is still there next time, the GPU is skipped.
+// once the first pictures went through; if the mark is still there next time, the GPU is skipped.
 const GPU_MARK = 'akhada_gpu_try';
 export const forgetGpuCrash = () => { try { localStorage.removeItem(GPU_MARK); } catch (e) { } };
 const gpuCrashed = () => { try { return !!localStorage.getItem(GPU_MARK); } catch (e) { return false; } };
@@ -85,7 +85,7 @@ export async function createTracker(numPoses = 3, onStatus = () => { }, pref = '
       let ts = t0; if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
       const r = lm.detectForVideo(video, ts).landmarks || [];
       const d = performance.now() - t0; ms = n ? ms * 0.95 + d * 0.05 : d; n++;
-      if (n === 40 && delegate === 'GPU') forgetGpuCrash();
+      if (n === 3 && delegate === 'GPU') forgetGpuCrash();
       // Auto mode: if the phone can't keep up (>45 ms per frame ≈ under 22 fps), step down to a lighter model once.
       if (pref === 'auto' && n > 40 && ms > 45 && model !== 'lite' && !switching) T.use(MODELS[MODELS.indexOf(model) - 1]);
       return r;
