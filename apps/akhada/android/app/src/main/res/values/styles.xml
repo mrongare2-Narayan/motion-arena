@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="clay">#2A100A</color>
+    <color name="icon_bg">#B53D20</color>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/clay</item>
+        <item name="android:statusBarColor">@color/clay</item>
+        <item name="android:navigationBarColor">@color/clay</item>
+    </style>
+</resources>

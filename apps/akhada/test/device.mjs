@@ -1,0 +1,55 @@
+// Checks the debug APK on a running emulator or phone (needs adb and Node 22+):
+//   node apps/akhada/test/device.mjs app-debug.apk <screenshot folder>
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+const [apk, dir] = process.argv.slice(2), PKG = 'com.akhadafit.app'; mkdirSync(dir, { recursive: true });
+const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 28 }), sh = (c) => adb('shell', c).toString().trim();
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+let fails = 0; const ok = (c, m) => { console.log(c ? '✓' : '✗ FAIL', m); if (!c) fails++; };
+const shot = (n) => writeFileSync(`${dir}/${n}.png`, adb('exec-out', 'screencap', '-p'));
+let ws, n = 0; const wait = new Map();
+async function connect() {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const pid = sh(`pidof ${PKG}`); adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
+      const page = (await (await fetch('http://localhost:9333/json')).json()).find(p => p.type === 'page');
+      ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+      ws.onmessage = (e) => { const d = JSON.parse(e.data); if (wait.has(d.id)) { wait.get(d.id)(d.result); wait.delete(d.id); } }; return;
+    } catch (e) { await sleep(1500); }
+  }
+  throw new Error('page did not open');
+}
+const js = (expression) => new Promise((r, j) => { const id = ++n, t = setTimeout(() => j(new Error('no answer: ' + expression)), 20000); wait.set(id, (x) => { clearTimeout(t); r(x.exceptionDetails ? 'ERR ' + JSON.stringify(x.exceptionDetails).slice(0, 300) : x.result.value); }); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } })); });
+const until = async (expr, ms, m) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await js(expr).catch(() => null); if (v === true) break; await sleep(700); } ok(v === true, `${m} (${((Date.now() - t) / 1000).toFixed(0)} s)`); return v === true; };
+const click = (s) => js(`document.querySelector(${JSON.stringify(s)}).click()`), state = `(__ak._test.run||{}).state`;
+const landscape = () => { const m = /cur=(\d+)x(\d+)/.exec(sh('dumpsys window displays')); return +m[1] > +m[2]; };
+
+try {
+  adb('install', '-r', '-g', apk); adb('logcat', '-c');
+  ok(!/android.permission.INTERNET/.test(sh(`dumpsys package ${PKG}`)), 'no internet permission');
+  sh(`am start -W -n ${PKG}/.MainActivity`); await connect();
+  await until('!!window.__ak', 40000, 'app opens'); await sleep(1500); shot('1-gate');
+  console.log('  WebView', await js('navigator.userAgent.match(/Chrome.[0-9.]+/)[0]'), '• Hindi voice:', await js('AkhadaNative.canSpeak()'));
+  await click('[data-ok18]'); await sleep(1500); shot('2-home');
+  // camera + AI
+  await click('.hero [data-start]'); await sleep(500); await click('[data-go="1"]');
+  await until(`${state} === 'ready'`, 100000, 'camera and pose AI start'); await sleep(2500); ok(landscape(), 'workout is landscape');
+  ok(await js('__ak._test.run.video.videoWidth > 0 && __ak._test.run.video.currentTime > 0'), 'camera picture is live'); console.log('  AI', await js(`(async()=>{const r=__ak._test.run;return r.msg})()`)); shot('3-ready');
+  sh('input keyevent 4'); await until('!__ak._test.run', 8000, 'Back leaves the camera screen'); await sleep(1500); ok(!landscape(), 'portrait again');
+  // timer mode, pause in background, resume
+  await click('.hero [data-start]'); await sleep(500); await click('[data-go="0"]'); await sleep(4000); ok(await js(`${state} === 'play'`), 'timer workout runs'); shot('4-timer');
+  sh('input keyevent 3'); await sleep(2500); sh(`am start -W -n ${PKG}/.MainActivity`); await sleep(2500); ok(await js(`${state} === 'pause'`), 'paused after going to the background'); shot('5-pause');
+  sh('input keyevent 4'); await sleep(700); ok(await js(`${state} === 'play'`), 'Back resumes');
+  await js('__ak._test.run.game.finish()'); await sleep(2500); shot('6-over'); sh('input keyevent 4'); await sleep(1500); ok(await js(`__ak.screen === 'prog' && __ak.AK.sessions.length === 1`), 'saved, progress opens'); shot('7-progress');
+  // guide page and back, then saved data survives a restart
+  await click('[data-tab=home]'); await click('a[href="guide.html"]'); await until(`/guide.html$/.test(location.href) && document.readyState === 'complete'`, 10000, 'guide opens'); await sleep(1000); shot('8-guide');
+  sh('input keyevent 4'); await until(`!!window.__ak`, 10000, 'Back returns from the guide');
+  sh(`am force-stop ${PKG}`); sh(`am start -W -n ${PKG}/.MainActivity`); await connect(); await until(`!!window.__ak && __ak.screen === 'home' && __ak.AK.sessions.length === 1`, 30000, 'record is still there after a restart');
+  // camera refused
+  sh(`pm revoke ${PKG} android.permission.CAMERA`); await sleep(1000); sh(`pm set-permission-flags ${PKG} android.permission.CAMERA user-set user-fixed`); sh(`am start -W -n ${PKG}/.MainActivity`); await connect(); await until('!!window.__ak', 30000, 'reopens');
+  await click('.hero [data-start]'); await sleep(500); await click('[data-go="1"]'); await until(`!!document.querySelector('[data-perm]')`, 20000, 'camera refused → clear message with the timer option'); await sleep(1500); shot('9-denied');
+} catch (e) { ok(false, e.message); try { shot('error'); } catch (x) { } }
+const log = sh('logcat -d'); writeFileSync(`${dir}/logcat.txt`, log);
+ok(!new RegExp(`FATAL EXCEPTION[\\s\\S]{0,200}${PKG}`).test(log), 'no crash');
+console.log(log.split('\n').filter(l => / (E|W) Akhada/.test(l)).slice(0, 15).join('\n'));
+process.exit(fails ? 1 : 0);
