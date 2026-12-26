@@ -72,6 +72,7 @@ def tap_text(pattern):
 
 
 adb('install', '-r', sys.argv[1])
+adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed')  # no 'Viewing full screen' hint over the app
 adb('logcat', '-c')
 adb('shell', 'am', 'start', '-W', '-n', f'{PKG}/com.motionarena.bodygame.MainActivity')
 until('start page', lambda: js("document.getElementById('first').style.display=='block' && navigator.userAgent.match(/Chrome.\\d+/)[0]"))
