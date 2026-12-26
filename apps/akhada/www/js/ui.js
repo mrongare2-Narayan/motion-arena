@@ -69,7 +69,7 @@ export function drawCursor(g, c, k) {
 
 // Default button look: rounded card, glow when focused, icon + title + subtitle, fill bar while hand hovers.
 export function drawBtn(g, b, o, focus, t) {
-  const { x, y, w, h } = b, r = o.r ?? Math.min(22, h / 3), col = o.color || '#22e3ff', on = focus || b.k > 0;
+  const { x, y, w, h } = b, r = o.r ?? Math.min(22, h / 3), col = o.color || '#ff9933', on = focus || b.k > 0;
   g.save();
   if (on && S.hiQ) { g.fillStyle = col; g.globalAlpha = 0.18 + 0.08 * Math.sin(t * 5); rrect(g, x - 8, y - 8, w + 16, h + 16, r + 8); g.fill(); g.globalAlpha = 1; }
   if (o.solid) { g.fillStyle = on ? col : o.solid; }

@@ -10,6 +10,7 @@ async function part(b, url, name) {
   const only = (id) => name === id;
   const c = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }), p = await c.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  if (!shots) await p.addInitScript(() => localStorage.setItem('akhada_settings', '{"quality":"low"}')); // plain graphics: much faster without a GPU
   await p.clock.install(); await p.goto(url); await p.clock.runFor(200);
   await p.click('[data-ok18]');
   // body(): what the camera would see – the person copies whatever move is on, standing still in menus and rests

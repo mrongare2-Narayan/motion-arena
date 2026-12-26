@@ -25,7 +25,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
   let idx = -1, si = 0, phase = 'intro', pt = 0, clock = 0, total = 0, active = 0;
   let cnt = null, coach = null, cal = { okT: 0, hints: [] }, spaceOK = false, lastEq = null, seenDemo = new Set(), followK = -1;
   let flash = null, lastSet = null, paused = '', pauseT = 0, pickOK = 0, bothUpT = 0, demoSaid = -1, stopPick = null, result = null, holdSaid = -1, timerCue = -1;
-  let fpsN = 0, fpsT = 0, poseFps = 0, lastSeenPrev = 0, luma = 128, lumaT = 0;
+  let luma = 128, lumaT = 0;
   let line = { text: '', t: -9 }; // what the Ustad said last (shown in his speech bubble)
   voice.onLine = (text) => { line = { text, t: clock }; };
   const marker = AK.marker && ctx.video ? new MarkerTracker(AK.marker) : null;
@@ -159,9 +159,6 @@ export function akhadaSession(ctx, plan, opt = {}) {
     clock += dt; voice.tick(dt);
     if (G.over) return;
     total += dt;
-    // camera / AI speed (shown in the corner, used to pick the model)
-    if (p.lastSeen !== lastSeenPrev) { fpsN++; lastSeenPrev = p.lastSeen; }
-    if (clock - fpsT > 1) { poseFps = fpsN / (clock - fpsT); fpsN = 0; fpsT = clock; }
     if (clock - lumaT > 0.7) { lumaT = clock; sampleLuma(); }
     // hand trails (swing trail)
     if (p.present) for (const s of ['l', 'r']) { const w = p.lm[s === 'l' ? 15 : 16]; if (w.v > 0.5) trail[s].push({ x: w.x, y: w.y, t: clock }); }
@@ -287,7 +284,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
     // top bar
     g.fillStyle = 'rgba(20,6,2,0.75)'; rrect(g, 236, 22, W - 236 - 300, 66, 14); g.fill();
     txt(g, `${m.icon || '🔥'} ${m.hi}`, 260, 46, 26, CREAM, 'left');
-    const sub = phase === 'rest' ? 'आराम' : isTimer(m) ? (m.offCam ? 'बिना कैमरा' : '⏱ गाइडेड टाइमर (कैमरा नहीं परखता)') : `सेट ${Math.min(si + 1, it().sets)}/${it().sets}  •  ${it().target} ${isHold(m) ? 'सेकंड' : 'बार'}${it().light ? '  •  हल्का' : ''}`;
+    const sub = phase === 'rest' ? 'आराम' : isTimer(m) ? (m.offCam ? 'बिना कैमरा' : 'टाइमर से') : `सेट ${Math.min(si + 1, it().sets)}/${it().sets}  •  ${it().target} ${isHold(m) ? 'सेकंड' : 'बार'}${it().light ? '  •  हल्का' : ''}`;
     ptxt(g, sub + `   •   कसरत ${idx + 1}/${items.length}   •   ${fmt(total)}`, 260, 74, 17, SAFFRON, 'left', '700');
     switch (phase) {
       case 'space': drawSpace(g, m); break;
@@ -306,9 +303,6 @@ export function akhadaSession(ctx, plan, opt = {}) {
       ptxt(g, paused === 'others' ? 'स्विंग बंद करो। बच्चे / जानवर दूर हों तब शुरू करो।' : 'टाइमर और गिनती रुकी हुई है', LIVE.x + LIVE.w / 2, LIVE.y + LIVE.h / 2 + 30, 20, '#fff', 'center', '700');
     }
     drawTopButtons(g);
-    // AI info (bottom-left, small)
-    const tk = ctx.tracker;
-    ptxt(g, `AI ${tk ? tk.model + ' ' + (tk.delegate || '') : 'phone'} • ${Math.round(poseFps)} fps${marker ? ` • टेप: ${marker.found ? '✓' : '…'}` : ''}${voice.muted ? ' • 🔇' : ''}`, 22, H - 8, 12, 'rgba(255,230,200,0.6)', 'left', '700');
   };
   function drawTopButtons(g) {
     const ui = ctx.ui;
@@ -334,12 +328,12 @@ export function akhadaSession(ctx, plan, opt = {}) {
     const E = EQUIP[m.eq] || EQUIP.none;
     // big picture of the equipment
     g.save();
-    if (m.eq === 'samtola') drawEquip(g, 'samtola', 440, 330, 90, 190);
-    else if (m.eq !== 'none') { const pair = m.eq === 'club' || (m.eq === 'mudgar' && m.pair); if (pair) { drawEquip(g, m.eq, 360, 520, 172, 230); drawEquip(g, m.eq, 520, 520, 188, 230); } else drawEquip(g, m.eq, 440, 540, 180, m.eq === 'gada' ? 230 : 260); }
-    else txt(g, '🙌', 440, 340, 160);
+    if (m.eq === 'samtola') drawEquip(g, 'samtola', 440, 320, 90, 190);
+    else if (m.eq !== 'none') { const pair = m.eq === 'club' || (m.eq === 'mudgar' && m.pair); if (pair) { drawEquip(g, m.eq, 360, 470, 172, 200); drawEquip(g, m.eq, 520, 470, 188, 200); } else drawEquip(g, m.eq, 440, 480, 180, m.eq === 'gada' ? 180 : 210); }
+    else txt(g, '🙌', 440, 330, 160);
     g.restore();
-    txt(g, E.hi, 440, 600, 40, CREAM);
-    ptxt(g, m.eq === 'none' ? E.name : `${E.name}${m.eq === 'mudgar' ? (m.pair ? ' • जोड़ी' : ' • एक') : ''}  •  उतना ही वज़न जो आराम से संभले`, 440, 640, 20, SAFFRON, 'center', '800');
+    txt(g, E.hi, 440, 540, 44, CREAM);
+    ptxt(g, m.eq === 'none' ? E.name : `${E.name}${m.eq === 'mudgar' ? (m.pair ? ' • जोड़ी' : ' • एक') : ''}  •  उतना ही वज़न जो आराम से संभले`, 440, 585, 22, SAFFRON, 'center', '800');
     // Ustad holding it, in the start position
     const fr = frameSet(m, m.view), J = solve(fr[0], m.view);
     woodPanel(g, 840, 166, 424, 534, { fill: 'rgba(60,20,8,0.6)' });
@@ -405,8 +399,11 @@ export function akhadaSession(ctx, plan, opt = {}) {
       rrect(g, x, y, w, 70, 14); g.fill();
       if (now && S.hiQ) { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; rrect(g, x, y, w, 70, 14); g.stroke(); }
       ptxt(g, `${done ? '✓' : i + 1}`, x + 18, y + 35, 26, '#fff', 'center', '800');
-      fitText(g, s.hi, x + 38, y + 26, 22, w - 48);
-      ptxt(g, s.en, x + 36, y + 52, 12, '#ffe9cc', 'left', '600');
+      if (w > 250) { fitText(g, s.hi, x + 38, y + 26, 22, w - 48); ptxt(g, s.en, x + 38, y + 52, 13, '#ffe9cc', 'left', '600'); }
+      else { // four steps next to the camera picture: two short lines instead of tiny text
+        const ws = s.hi.split(' '); let n = 1; while (n < ws.length && ws.slice(0, n).join(' ').length < s.hi.length / 2) n++;
+        fitText(g, ws.slice(0, n).join(' '), x + 34, y + 22, 20, w - 42); fitText(g, ws.slice(n).join(' '), x + 34, y + 50, 20, w - 42);
+      }
     });
   }
   // one line that shrinks to fit its box
@@ -526,7 +523,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
     bubble(g, RP.x + 170, RP.y + 22, RP.w - 186, said, '');
     const t = it();
     // reps ring
-    const cx = RP.x + 280, cy = RP.y + 330, Rr = 98;
+    const cx = RP.x + 280, cy = RP.y + 316, Rr = 98;
     let k = 0, big = '', small = '';
     if (isTimer(m)) { k = phase === 'play' ? pt / t.target : 0; big = `${Math.max(0, Math.ceil(t.target - (phase === 'play' ? pt : 0)))}`; small = 'सेकंड'; }
     else if (isHold(m)) { const h = cnt ? cnt.st.hold : 0; k = h / t.target; big = `${Math.max(0, Math.ceil(t.target - h))}`; small = cnt && cnt.holding ? 'रुके रहो ✓' : 'पोज़ में आओ'; }
@@ -537,7 +534,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
     if (coach && coach.extra > 0) txt(g, `+${coach.extra} एक्स्ट्रा!`, cx, cy - Rr - 22, 26, '#ffd23f');
     // form + combo + phase
     const sm = cnt ? cnt.summary() : null;
-    let y = RP.y + 448;
+    let y = RP.y + 454;
     if (sm && !isTimer(m)) {
       const fpct = sm.att || sm.hold ? Math.round(sm.form * 100) : null;
       ptxt(g, `फ़ॉर्म ${fpct == null ? '–' : fpct + '%'}`, RP.x + 24, y, 24, fpct == null ? '#ccc' : fpct >= 80 ? GOOD : fpct >= 55 ? '#ffe066' : BAD, 'left', '800');
@@ -547,7 +544,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
       y += 30;
       if (cnt.st.combo > 1) ptxt(g, `🔥 कॉम्बो ×${cnt.st.combo}`, RP.x + 24, y, 20, '#ffb347', 'left', '800');
       ptxt(g, `⭐ ${Math.round(G.scores[0] + sm.pts)}`, RP.x + RP.w - 24, y, 20, '#ffd23f', 'right', '800');
-    } else if (isTimer(m)) { ptxt(g, m.offCam ? '📵 कैमरे की ज़रूरत नहीं' : '📷 इस मूव को कैमरा भरोसे से नहीं परख सकता', RP.x + 24, y, 15, '#ffd9a8', 'left', '700'); ptxt(g, 'इसलिए गाइडेड टाइमर मोड', RP.x + 24, y + 24, 15, '#ffd9a8', 'left', '700'); }
+    } else if (isTimer(m)) { ptxt(g, m.offCam ? 'बिना कैमरे, टाइमर से' : 'यह मूव कैमरा ठीक से नहीं परख सकता,', RP.x + 24, y, 18, '#ffd9a8', 'left', '700'); if (!m.offCam) ptxt(g, 'इसलिए टाइमर से करो', RP.x + 24, y + 28, 18, '#ffd9a8', 'left', '700'); }
     if (m.view === 'side') ptxt(g, 'साइड से', RP.x + 24, RP.y + RP.h - 260, 17, '#9dffb0', 'left', '700');
   }
   function drawCountdown(g) {
