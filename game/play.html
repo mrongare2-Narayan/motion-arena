@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<title>Motion Arena</title>
+<style>
+html,body{margin:0;height:100%;background:#05060f;overflow:hidden;touch-action:manipulation;user-select:none}
+body{display:flex;align-items:center;justify-content:center}
+canvas{display:block;background:#0d0f2b}
+.camerr{position:fixed;inset:0;z-index:20;background:rgba(5,6,20,.95);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:19px/1.45 system-ui,"Noto Sans","Noto Sans Devanagari",sans-serif;padding:20px}
+.camerr>div{max-width:620px}.camerr p{margin:8px 0}
+.camerr button{font:inherit;font-weight:700;border:3px solid transparent;border-radius:14px;padding:10px 18px;min-height:48px;margin:10px 4px 0;background:#22e3ff;color:#02101c}
+.camerr button:focus{outline:none;border-color:#ffe066}
+</style></head>
+<body>
+<canvas id="cv"></canvas>
+<script src="js/native.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script type="module" src="js/app.js"></script>
+</body></html>
