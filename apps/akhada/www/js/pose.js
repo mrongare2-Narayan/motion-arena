@@ -46,6 +46,12 @@ const OPTS = (model, delegate, numPoses) => ({
   minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.6,
 });
 
+// Some phones' graphics drivers crash the whole page when the AI starts on the GPU. A mark is set before trying and removed
+// after it has worked for a while; if the mark is still there next time, the GPU is skipped.
+const GPU_MARK = 'akhada_gpu_try';
+export const forgetGpuCrash = () => { try { localStorage.removeItem(GPU_MARK); } catch (e) { } };
+const gpuCrashed = () => { try { return !!localStorage.getItem(GPU_MARK); } catch (e) { return false; } };
+
 // pref: 'auto' | 'lite' | 'full'. Auto = full model on GPU, lite on CPU, and steps down by itself if too slow.
 export async function createTracker(numPoses = 3, onStatus = () => { }, pref = 'auto') {
   onStatus('उस्ताद तैयार हो रहा है… (पहली बार 10–20 सेकंड)');
@@ -54,8 +60,11 @@ export async function createTracker(numPoses = 3, onStatus = () => { }, pref = '
   const plan = [];
   if (pref === 'auto') plan.push(['GPU', 'full'], ['GPU', 'lite'], ['CPU', 'lite']);
   else plan.push(['GPU', pref], ['CPU', pref], ['CPU', 'lite']);
+  const noGpu = gpuCrashed();
   for (const [d, m] of plan) {
+    if (d === 'GPU' && noGpu) continue;
     try {
+      if (d === 'GPU') try { localStorage.setItem(GPU_MARK, '1'); } catch (e) { }
       onStatus('उस्ताद तैयार हो रहा है… (पहली बार 10–20 सेकंड)');
       // GPU setup can hang on some phones: give it a time limit, then try the next option.
       lm = await Promise.race([PoseLandmarker.createFromOptions(fileset, OPTS(m, d, numPoses)),
@@ -65,6 +74,7 @@ export async function createTracker(numPoses = 3, onStatus = () => { }, pref = '
       break;
     } catch (e) { lastErr = e; console.warn('AI load failed', d, m, e); }
   }
+  if (delegate === 'CPU' && !noGpu) forgetGpuCrash(); // the GPU only failed politely: fine to try again
   if (!lm) throw lastErr || new Error('Pose model failed');
   let lastTs = 0, ms = 0, n = 0, switching = false;
   const T = {
@@ -75,6 +85,7 @@ export async function createTracker(numPoses = 3, onStatus = () => { }, pref = '
       let ts = t0; if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
       const r = lm.detectForVideo(video, ts).landmarks || [];
       const d = performance.now() - t0; ms = n ? ms * 0.95 + d * 0.05 : d; n++;
+      if (n === 40 && delegate === 'GPU') forgetGpuCrash();
       // Auto mode: if the phone can't keep up (>45 ms per frame ≈ under 22 fps), step down to a lighter model once.
       if (pref === 'auto' && n > 40 && ms > 45 && model !== 'lite' && !switching) T.use(MODELS[MODELS.indexOf(model) - 1]);
       return r;

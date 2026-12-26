@@ -8,6 +8,7 @@ import { MUSCLES } from './body.js';
 import { S, saveSettings } from './engine.js';
 import { canSpeak, speak } from './speech.js';
 import { startWorkout, trainBack, training, _test } from './train.js';
+import { forgetGpuCrash } from './pose.js';
 import { inApp, openAppSettings } from './device.js';
 
 const VERSION = '1.0';
@@ -233,7 +234,7 @@ document.addEventListener('click', (e) => {
   else if ('say' in d) speak('शाबाश पहलवान! आवाज़ आ रही है।');
   else if (d.set) {
     const v = d.val;
-    if (d.set === 'mute') AK.mute = v === 'true'; else if (d.set === 'marker') AK.marker = v || null; else if (d.set === 'cam') AK.cam = v; else if (d.set === 'model') AK.model = v;
+    if (d.set === 'mute') AK.mute = v === 'true'; else if (d.set === 'marker') AK.marker = v || null; else if (d.set === 'cam') AK.cam = v; else if (d.set === 'model') { AK.model = v; forgetGpuCrash(); }
     else if (d.set === 'sound') { S.sound = v === 'true'; saveSettings(); }
     saveAK(); refresh();
   } else if ('wipe' in d) openSheet('<h1>सारा डेटा मिटाएँ?</h1><p style="margin-bottom:16px">कसरत का रिकॉर्ड और सेटिंग हमेशा के लिए मिट जाएँगे।</p><button class="btn sec" data-close>रहने दो</button><button class="btn bad" data-wipeyes>हाँ, मिटाओ</button>');

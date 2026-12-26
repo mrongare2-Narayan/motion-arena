@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const [apk, dir] = process.argv.slice(2), PKG = 'com.akhadafit.app'; mkdirSync(dir, { recursive: true });
-const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 28 }), sh = (c) => adb('shell', c).toString().trim();
+const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 28, timeout: 60000 }), sh = (c) => adb('shell', c).toString().trim();
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let fails = 0; const lines = [], say = (...a) => { lines.push(a.join(' ')); console.log(...a); }, ok = (c, m) => { say(c ? '✓' : '✗ FAIL', m); if (!c) fails++; };
 const shot = (n) => writeFileSync(`${dir}/${n}.png`, adb('exec-out', 'screencap', '-p'));
@@ -28,10 +28,14 @@ try {
   adb('install', '-r', '-g', apk); adb('logcat', '-c');
   ok(!/android.permission.INTERNET/.test(sh(`dumpsys package ${PKG}`)), 'no internet permission');
   sh(`am start -W -n ${PKG}/.MainActivity`); await connect();
+  if (process.argv[4] === 'old') { // a phone whose WebView was never updated must get a clear message, not an empty screen
+    await until(`/WebView/.test(document.getElementById('app').textContent)`, 40000, 'very old WebView: asks to update'); shot('old'); throw null;
+  }
   await until('!!window.__ak', 40000, 'app opens'); await sleep(1500); shot('1-gate');
   say('  WebView', await js('navigator.userAgent.match(/Chrome.[0-9.]+/)[0]'), '• Hindi voice:', await js('AkhadaNative.canSpeak()'));
   await click('[data-ok18]'); await sleep(1500); shot('2-home');
-  // camera + AI
+  // camera + AI (the emulator's software graphics cannot run the AI on the GPU, so this checks the CPU way)
+  await js(`localStorage.setItem('akhada_gpu_try', '1')`);
   await click('.hero [data-start]'); await sleep(500); await click('[data-go="1"]');
   await until(`${state} === 'ready'`, 100000, 'camera and pose AI start'); await sleep(2500); ok(landscape(), 'workout is landscape');
   ok(await js('__ak._test.run.video.videoWidth > 0 && __ak._test.run.video.currentTime > 0'), 'camera picture is live'); say('  AI', await js(`(async()=>{const r=__ak._test.run;return r.msg})()`)); shot('3-ready');
@@ -48,7 +52,7 @@ try {
   // camera refused
   sh(`pm revoke ${PKG} android.permission.CAMERA`); await sleep(1000); sh(`pm set-permission-flags ${PKG} android.permission.CAMERA user-set user-fixed`); sh(`am start -W -n ${PKG}/.MainActivity`); await connect(); await until('!!window.__ak', 30000, 'reopens');
   await click('.hero [data-start]'); await sleep(500); await click('[data-go="1"]'); await until(`!!document.querySelector('[data-perm]')`, 20000, 'camera refused → clear message with the timer option'); await sleep(1500); shot('9-denied');
-} catch (e) { ok(false, e.message); try { shot('error'); } catch (x) { } }
+} catch (e) { if (e) ok(false, e.message); try { shot('error'); } catch (x) { } }
 const log = sh('logcat -d'); writeFileSync(`${dir}/logcat.txt`, log);
 ok(!new RegExp(`FATAL EXCEPTION[\\s\\S]{0,200}${PKG}`).test(log), 'no crash');
 say(log.split('\n').filter(l => / (E|W) Akhada/.test(l)).slice(0, 15).join('\n'));
