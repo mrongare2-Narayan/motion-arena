@@ -58,7 +58,9 @@ function loadYT() {
 
 export class Dance {
   constructor(o) {
+    this.youtube = true; // false = only the user's own video files (Play Store app)
     Object.assign(this, o); // players, fx, cursor, doDwell, drawCursor, canvas, tellPhones
+    this.addRows = this.youtube ? ['yt', 'file'] : ['file'];
     this.songs = this.load(); this.view = 'list'; this.row = 0; this.col = 0; this.msg = ''; this.delArm = -1;
     this.speed = 2; this.yp = null; this.ytState = -1; this.ytErr = '';
     this.box = document.createElement('div');
@@ -124,7 +126,7 @@ export class Dance {
     this.vform.style.display = 'block'; setTimeout(() => this.vform.querySelector('label').focus && this.vform.querySelector('label').focus(), 50);
   }
   closeVForm() { this.vform.style.display = 'none'; this.view = 'list'; }
-  enter() { this.view = 'list'; this.msg = ''; this.listT = 0; loadYT(); }
+  enter() { this.view = 'list'; this.msg = ''; this.listT = 0; if (this.youtube) loadYT(); }
   exit() { this.cancelLearn(); this.stopVideo(); this.form.style.display = 'none'; this.vform.style.display = 'none'; }
 
   // ---------- your own dance video ----------
@@ -291,7 +293,7 @@ export class Dance {
     if (this.view === 'form') { if (a === 'back') { this.closeForm(); this.closeVForm(); } return; }
     if (this.view === 'learn') { if (a === 'back' || (a === 'ok' && this.lerr)) { this.cancelLearn(); this.view = 'list'; this.listT = 0; } return; }
     if (this.view === 'list') {
-      const rows = this.songs.length + 2;
+      const rows = this.songs.length + this.addRows.length;
       if (a === 'back') return 'exit';
       if (a === 'up') { this.row = (this.row + rows - 1) % rows; this.delArm = -1; }
       if (a === 'down') { this.row = (this.row + 1) % rows; this.delArm = -1; }
@@ -319,8 +321,8 @@ export class Dance {
     }
   }
   activate(row, col) {
-    if (row === this.songs.length) { this.openForm(); return; }
-    if (row > this.songs.length) { this.openVForm(); return; }
+    const add = this.addRows[row - this.songs.length];
+    if (add) { add === 'yt' ? this.openForm() : this.openVForm(); return; }
     this.song = this.songs[row];
     if (col === 0) { if (this.song.src === 'file' && !(this.song.rec && this.song.rec.length > 10)) this.learn(this.song); else this.begin('play'); }
     else if (col === 1) { if (this.song.src === 'file') this.learn(this.song); else this.begin('rec'); }
@@ -344,15 +346,15 @@ export class Dance {
   drawList(g, dt) {
     bg(g, '#2d0b3a', '#7a1f5c');
     txt(g, '💃 DANCE STUDIO • डांस प्रैक्टिस', W / 2, 50, 46, '#fff');
-    txt(g, '📁 Your dance video: AI learns the moves, you dance & get scored  •  ▶ YouTube: ● Record once, then practice', W / 2, 100, 20, '#ffd6f0', 'center', '600');
+    txt(g, '📁 Your dance video: AI learns the moves, you dance & get scored' + (this.youtube ? '  •  ▶ YouTube: ● Record once, then practice' : ''), W / 2, 100, 20, '#ffd6f0', 'center', '600');
     const c = this.cursor(), tap = this.takeClick ? this.takeClick() : null; let hov = null, tapped = null;
     const inR = (p, x, y, w, h) => p && p.x > x && p.x < x + w && p.y > y && p.y < y + h;
-    const total = this.songs.length + 2, max = 6, first = clamp(this.row - max + 2, 0, Math.max(0, total - max));
+    const total = this.songs.length + this.addRows.length, max = 6, first = clamp(this.row - max + 2, 0, Math.max(0, total - max));
     for (let k = 0; k < Math.min(max, total - first); k++) {
       const i = first + k, r = this.rowRect(k), on = i === this.row;
       g.fillStyle = on ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.07)'; rrect(g, r.x, r.y, r.w, r.h, 16); g.fill();
       if (i >= this.songs.length) {
-        const file = i > this.songs.length;
+        const file = this.addRows[i - this.songs.length] === 'file';
         txt(g, file ? '+ 📁 Add your dance video (AI learns the moves)' : '+ Add YouTube song  (or send link from phone)', r.x + 24, r.y + r.h / 2, 26, file ? '#9dffb0' : '#ffe066', 'left');
         if (inR(c, r.x, r.y, r.w, r.h)) hov = [i, 0];
         if (inR(tap, r.x, r.y, r.w, r.h)) tapped = [i, 0];

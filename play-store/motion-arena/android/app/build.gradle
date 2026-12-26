@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.motionarena.bodygame'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.motionarena.bodygame'   // permanent once published on Google Play
+        minSdk 26
+        targetSdk 36
+        versionCode 1      // must go up by at least 1 for every upload to Google Play
+        versionName '1.0.0'
+    }
+    buildTypes {
+        // The release bundle is left unsigned here; it is signed with the upload key outside this public repository.
+        release { minifyEnabled false }
+        debug { applicationIdSuffix '.test'; versionNameSuffix '-test' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true; checkReleaseBuilds true }
+}
+
+// The game itself (HTML/JS/AI model) is collected from the repository into the app's assets before every build.
+def webAssets = tasks.register('webAssets', Exec) {
+    commandLine 'bash', "$rootDir/../build-web.sh", "$projectDir/src/main/assets/www"
+}
+tasks.named('preBuild') { dependsOn webAssets }

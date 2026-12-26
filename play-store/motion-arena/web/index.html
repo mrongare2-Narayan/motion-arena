@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f2b">
+<title>Motion Arena</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.tiles{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:16px}
+a.tile{display:flex;flex-direction:column;justify-content:center;gap:2px;text-decoration:none;color:var(--fg);background:var(--card);border:3px solid transparent;border-radius:22px;padding:18px 22px;min-height:150px}
+a.tile b{font-size:25px;line-height:1.25}.tile i{font-style:normal;font-size:42px;line-height:1.2}
+a.play{background:linear-gradient(135deg,#0b7d99,#3a1c7a)}
+.web{display:none}html:not(.native) .web{display:flex}
+.links{margin-top:16px;justify-content:center}
+#first{position:fixed;inset:0;background:rgba(5,6,20,.94);overflow:auto;z-index:5}
+#first .card{max-width:720px;margin:16px auto}
+@media(max-width:560px){.tiles{grid-template-columns:1fr}}
+</style></head>
+<body><div class="wrap">
+<h1>🕺 Motion Arena</h1>
+<div class="mut">Your body is the controller • आपका शरीर ही कंट्रोलर है</div>
+<div class="tiles">
+  <a class="tile web" href="play.html?tv=1" style="grid-column:1/-1"><i>📺</i><b>This is the TV / big screen</b><span class="mut">The game shows here, your phone is the camera • टीवी पर ये खोलें</span></a>
+  <a class="tile play" id="play" href="play.html"><i>▶️</i><b>Play on this device</b><span>Camera and game on one screen • इसी पर खेलो</span></a>
+  <a class="tile" href="camera.html"><i>📺</i><b>Connect to TV</b><span class="mut">Game on the TV, this phone is the camera • टीवी पर खेलो</span></a>
+</div>
+<div class="row links"><a class="btn sec" href="help.html">❓ How to play • कैसे खेलें</a><a class="btn sec" href="privacy.html">🔒 Privacy</a></div>
+</div>
+<div id="first" style="display:none"><div class="card">
+  <h1 style="font-size:25px">Before you play • खेलने से पहले</h1>
+  <ul>
+    <li><b>📷 Camera:</b> the app uses your camera to follow your body. The AI runs on this device. Video is never recorded or uploaded.<br><span class="hi">कैमरा सिर्फ़ आपकी हरकत देखता है। वीडियो कहीं नहीं भेजा जाता।</span></li>
+    <li><b>🧹 Clear space:</b> keep about 2 metres free around you. Move furniture, watch out for pets and small children.<br><span class="hi">आसपास 2 मीटर जगह खाली रखें।</span></li>
+    <li><b>❤️ Play safely:</b> stop if you feel pain, dizzy or very tired. If you have a health condition, ask a doctor first. Children should play with an adult nearby.<br><span class="hi">दर्द या चक्कर आए तो रुक जाएँ। बच्चे बड़ों के साथ खेलें।</span></li>
+  </ul>
+  <button id="ok" style="width:100%">I understand, let's play • ठीक है</button>
+</div></div>
+<script src="js/native.js"></script>
+<script>
+var seen = null; try { seen = localStorage.getItem('ma_safety'); } catch (e) { }
+var first = document.getElementById('first');
+if (!seen) { first.style.display = 'block'; document.getElementById('ok').focus({ preventScroll: true }); }
+document.getElementById('ok').onclick = function () { try { localStorage.setItem('ma_safety', '1'); } catch (e) { } first.style.display = 'none'; };
+// TV remote: arrows move between the big buttons
+addEventListener('keydown', function (e) {
+  var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d || first.style.display === 'block') return;
+  var a = [].slice.call(document.querySelectorAll('a')).filter(function (x) { return x.offsetParent; }), i = a.indexOf(document.activeElement);
+  a[i < 0 ? 0 : (i + d + a.length) % a.length].focus(); e.preventDefault();
+});
+</script>
+</body></html>
