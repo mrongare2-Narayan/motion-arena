@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const [apk, dir] = process.argv.slice(2), PKG = 'com.akhadafit.app'; mkdirSync(dir, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 28 }), sh = (c) => adb('shell', c).toString().trim();
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-let fails = 0; const ok = (c, m) => { console.log(c ? '✓' : '✗ FAIL', m); if (!c) fails++; };
+let fails = 0; const lines = [], say = (...a) => { lines.push(a.join(' ')); console.log(...a); }, ok = (c, m) => { say(c ? '✓' : '✗ FAIL', m); if (!c) fails++; };
 const shot = (n) => writeFileSync(`${dir}/${n}.png`, adb('exec-out', 'screencap', '-p'));
 let ws, n = 0; const wait = new Map();
 async function connect() {
@@ -29,12 +29,12 @@ try {
   ok(!/android.permission.INTERNET/.test(sh(`dumpsys package ${PKG}`)), 'no internet permission');
   sh(`am start -W -n ${PKG}/.MainActivity`); await connect();
   await until('!!window.__ak', 40000, 'app opens'); await sleep(1500); shot('1-gate');
-  console.log('  WebView', await js('navigator.userAgent.match(/Chrome.[0-9.]+/)[0]'), '• Hindi voice:', await js('AkhadaNative.canSpeak()'));
+  say('  WebView', await js('navigator.userAgent.match(/Chrome.[0-9.]+/)[0]'), '• Hindi voice:', await js('AkhadaNative.canSpeak()'));
   await click('[data-ok18]'); await sleep(1500); shot('2-home');
   // camera + AI
   await click('.hero [data-start]'); await sleep(500); await click('[data-go="1"]');
   await until(`${state} === 'ready'`, 100000, 'camera and pose AI start'); await sleep(2500); ok(landscape(), 'workout is landscape');
-  ok(await js('__ak._test.run.video.videoWidth > 0 && __ak._test.run.video.currentTime > 0'), 'camera picture is live'); console.log('  AI', await js(`(async()=>{const r=__ak._test.run;return r.msg})()`)); shot('3-ready');
+  ok(await js('__ak._test.run.video.videoWidth > 0 && __ak._test.run.video.currentTime > 0'), 'camera picture is live'); say('  AI', await js(`(async()=>{const r=__ak._test.run;return r.msg})()`)); shot('3-ready');
   sh('input keyevent 4'); await until('!__ak._test.run', 8000, 'Back leaves the camera screen'); await sleep(1500); ok(!landscape(), 'portrait again');
   // timer mode, pause in background, resume
   await click('.hero [data-start]'); await sleep(500); await click('[data-go="0"]'); await sleep(4000); ok(await js(`${state} === 'play'`), 'timer workout runs'); shot('4-timer');
@@ -51,5 +51,6 @@ try {
 } catch (e) { ok(false, e.message); try { shot('error'); } catch (x) { } }
 const log = sh('logcat -d'); writeFileSync(`${dir}/logcat.txt`, log);
 ok(!new RegExp(`FATAL EXCEPTION[\\s\\S]{0,200}${PKG}`).test(log), 'no crash');
-console.log(log.split('\n').filter(l => / (E|W) Akhada/.test(l)).slice(0, 15).join('\n'));
+say(log.split('\n').filter(l => / (E|W) Akhada/.test(l)).slice(0, 15).join('\n'));
+if (process.env.GITHUB_ACTIONS) console.log(`::${fails ? 'error' : 'notice'} title=Device test::${lines.join('%0A')}`);
 process.exit(fails ? 1 : 0);

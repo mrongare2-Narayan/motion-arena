@@ -100,7 +100,7 @@ const programRow = (p) => {
   const off = level() < (p.min || 1), t = off ? `${LEVELS[p.min - 1].hi} लेवल से` : mins(planSecs(buildProgram(p.id)));
   return `<button class="row${off ? ' off' : ''}" data-prog="${p.id}"><canvas data-mv="${p.face}" data-still="${p.face === 'surya' ? 0 : 0.9}"></canvas><span class="b"><b>${p.hi}</b><span class="mut sm">${p.desc}</span></span><span class="e">${t}</span></button>`;
 };
-const moveRow = (mv, right) => `<button class="row" data-move="${mv.id}"><canvas data-mv="${mv.id}" data-still="0.9"></canvas><span class="b"><b>${esc(mv.hi)}</b><span class="mut sm">${esc(mv.name)}</span></span><span class="e">${right}</span></button>`;
+const moveRow = (mv, right) => `<button class="row" data-move="${mv.id}"><canvas data-mv="${mv.id}" data-still="${mv.id === 'surya' ? 0 : 0.9}"></canvas><span class="b"><b>${esc(mv.hi)}</b><span class="mut sm">${esc(mv.name)}</span></span><span class="e">${right}</span></button>`;
 
 const SCREENS = {
   gate: () => `<div class="gate"><canvas data-mv="gada_360"></canvas>
@@ -110,7 +110,7 @@ const SCREENS = {
 
   home: () => {
     const P = suggested(), plan = buildProgram(P.id), n = streak(), pains = recentPain();
-    return `<div class="top"><h1>अखाड़ा</h1>${n > 1 ? `<span class="mut">${n} दिन से लगातार</span>` : ''}</div>
+    return `<div class="top"><h1>अखाड़ा</h1>${n > 1 ? `<span class="mut">${n} दिन की लय</span>` : ''}</div>
     <section class="hero"><canvas data-mv="${P.face}"></canvas><div class="t"><p>आज की कसरत</p><h1>${P.hi}</h1><p>${plan.main} मूव, करीब ${mins(planSecs(plan))}</p><p>${eqHi(P.eq)}</p></div>
       <button class="btn" data-start="${P.id}">शुरू करो</button></section>
     ${pains.length ? `<div class="note"><p>${pains.map(painHi).join(', ')} में दर्द बताया था, इसलिए उसके मूव हटे हुए हैं।</p><button data-painok>अब ठीक है</button></div>` : ''}

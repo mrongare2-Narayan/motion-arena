@@ -98,6 +98,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
     sfx('win');
   }
   G.hush = () => voice.stop();
+  G.reps = () => (cnt ? cnt.reps : 0);
   G.finish = () => { if (phase === 'play' && pt > 3) endSet(); finish(true); };
   G.stop = () => { voice.stop(); voice.say('रुक गए। दर्द है तो बताओ।', 5, { gap: 0 }); stopPick = null; go('stop'); };
   G.key = (a) => {
