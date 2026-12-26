@@ -16,7 +16,7 @@ Stand up, step back and play! Motion Arena turns your phone's camera into a moti
 🎮 21 MOTION GAMES
 • Robo Raid: a 10-stage robot adventure. Point your arm to fire, jump and duck.
 • Dhanush Astra: archery with your own arms, and a grand final boss.
-• Jungle Dash: change lanes, jump over logs, slide under branches.
+• Jungle Dash: change lanes, jump over logs, duck under branches.
 • Slice Storm, Bubble Pop, Goal Guard, Punch Pads, Sky Glider, Meteor Dodge, Fruit Basket, Paint Splash and more.
 
 👥 1 OR 2 PLAYERS
