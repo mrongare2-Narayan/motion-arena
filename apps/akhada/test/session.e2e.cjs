@@ -1,16 +1,18 @@
 // Runs real workouts in a browser with a synthetic body (made from the Ustad's own keyframes) and a fast clock.
-//   node apps/akhada/build.mjs /tmp/akhada && node apps/akhada/test/session.e2e.cjs /tmp/akhada [screenshot folder]
+//   node apps/akhada/build.mjs /tmp/akhada && node apps/akhada/test/session.e2e.cjs /tmp/akhada [screenshot folder] [one part]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(process.argv[2]), shots = process.argv[3];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
 let fails = 0; const ok = (c, m) => { console.log(c ? '✓' : '✗ FAIL', m); if (!c) fails++; };
-const PARTS = ['baithak', 'gada_360', 'timer', 'stop'];
+const PARTS = process.argv[4] ? [process.argv[4]] : ['baithak', 'gada_360', 'timer', 'stop'];
+const MOVE_PARTS = ['baithak', 'gada_360'];
 async function part(b, url, name) {
   const only = (id) => name === id;
   const c = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }), p = await c.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   if (!shots) await p.addInitScript(() => localStorage.setItem('akhada_settings', '{"quality":"low"}')); // plain graphics: much faster without a GPU
+  if (!shots && MOVE_PARTS.includes(name)) await p.route('**/body3d.bin', r => r.fulfill({ status: 200, body: 'x' })); // the camera parts run without the 3D body (checks the 2D fallback, and is fast without a GPU); the others use it
   await p.clock.install(); await p.goto(url); await p.clock.runFor(200);
   await p.click('[data-ok18]');
   // body(): what the camera would see – the person copies whatever move is on, standing still in menus and rests

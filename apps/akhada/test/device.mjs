@@ -39,7 +39,9 @@ try {
   }
   await until('!!window.__ak', 40000, 'app opens'); await sleep(1500); shot('1-gate');
   say('  WebView', await js('navigator.userAgent.match(/Chrome.[0-9.]+/)[0]'), '• Hindi voice:', await js('AkhadaNative.canSpeak()'));
-  await click('[data-ok18]'); await sleep(1500); shot('2-home');
+  await click('[data-ok18]'); await sleep(1500); await until('__ak.ready3d()', 30000, '3D body loads'); await sleep(2500); shot('2-home');
+  await click('[data-tab=lib]'); await sleep(2500); await click('[data-move]'); await sleep(4000); ok(await js(`document.getElementById('cap').textContent.startsWith('1.') || /^[2-9]/.test(document.getElementById('cap').textContent)`), '3D man moves, step caption follows'); shot('2-move');
+  await js(`window.__f = 0, (function k() { __f++; requestAnimationFrame(k); })()`); await sleep(3000); say('  3D screen frames per second (software graphics):', (await js('__f') / 3).toFixed(0)); await click('[data-back]'); await click('[data-tab=home]'); await sleep(800);
   // camera + AI (the emulator's software graphics cannot run the AI on the GPU, so this checks the CPU way)
   await js(`localStorage.setItem('akhada_gpu_try', '1')`);
   await click('.hero [data-start]'); await sleep(500); await click('[data-go="1"]');

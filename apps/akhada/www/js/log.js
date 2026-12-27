@@ -16,6 +16,9 @@ export const kgOf = (eq) => (eq && eq !== 'none' ? +(AK.kg || {})[eq] || 0 : 0);
 export const KG_STEP = { club: 0.5, karla: 0.5, mudgar: 0.5, gada: 0.5, samtola: 1 }, KG_START = { club: 1, karla: 2, mudgar: 3, gada: 3, samtola: 5 };
 export function setKg(eq, kg) { AK.kg = { ...(AK.kg || {}), [eq]: Math.max(0, Math.min(60, Math.round(kg * 2) / 2)) }; saveAK(); }
 
+// weights typed in after the workout: complete today's entries that had none
+export function fillKg() { for (const s of AK.sessions) if (s.d === today()) for (const l of linesOf(s)) if (l.mv.eq !== 'none' && !l.kg && kgOf(l.mv.eq)) s.kg = { ...(s.kg || {}), [l.mv.eq]: kgOf(l.mv.eq) }; saveAK(); }
+
 const NOLOG = (mv) => !mv || mv.sec.includes('recovery') && mv.id !== 'surya' && mv.id !== 'walk' && mv.id !== 'bridge';
 // one saved workout → its lines
 export function linesOf(s) {

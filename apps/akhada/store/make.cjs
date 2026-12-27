@@ -6,17 +6,20 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
 const seed = () => {
   const day = 86400000, S = (n, f) => ({ reps: n, target: n, form: f, good: n }), M = [['full', 'पूरा शरीर', ['baithak', 'dand', 'plank']], ['core', 'पेट और कमर', ['plank']], ['gada', 'गदा', ['gada_pendulum', 'gada_360', 'baithak']], ['desi', 'दंड-बैठक', ['baithak', 'dand']]];
-  const sessions = [13, 12, 10, 9, 7, 6, 5, 3, 2, 1].map((n, i) => { const [d, name, mv] = M[i % 4], t = new Date(Date.now() - n * day); return { d: `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`, t: +t, day: d, name, mins: 14 + i % 5, lv: 2, moves: Object.fromEntries(mv.map(k => [k, { sets: [S(10, 0.8 + i * 0.015), S(10, 0.8 + i * 0.015), S(10, 0.78 + i * 0.015)] }])) }; });
-  localStorage.setItem('akhada_app', JSON.stringify({ ok18: true, level: 2, sessions, lvlAsk: 9 }));
+  const sessions = [13, 12, 10, 9, 8, 7, 6, 5, 3, 1, 0].map((n, i) => { const [d, name, mv] = M[i % 4], t = new Date(Date.now() - n * day); return { d: `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`, t: +t, day: d, name, mins: 14 + i % 5, lv: 2, moves: Object.fromEntries(mv.map(k => [k, { sets: [S(10, 0.8 + i * 0.015), S(10, 0.8 + i * 0.015), S(10, 0.78 + i * 0.015)] }])) }; });
+  sessions.forEach(s => { s.kg = { gada: 5, mudgar: 4 }; });
+  localStorage.setItem('akhada_app', JSON.stringify({ ok18: true, level: 2, sessions, lvlAsk: 9, kg: { gada: 5, mudgar: 4 } }));
 };
 (async () => {
   fs.mkdirSync(out, { recursive: true }); await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/`, b = await chromium.launch();
-  const open = async (o) => { const c = await b.newContext(o), p = await c.newPage(); await p.addInitScript(seed); await p.goto(url); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900); return p; };
+  const open = async (o) => { const c = await b.newContext(o), p = await c.newPage(); await p.addInitScript(seed); await p.goto(url); await p.evaluate(() => document.fonts.ready); await p.waitForFunction('__ak.ready3d()'); await p.waitForTimeout(1500); return p; };
   const portrait = async () => {
     const p = await open({ viewport: { width: 405, height: 720 }, deviceScaleFactor: 8 / 3 }), shot = async (n) => { await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, n + '.png') }); };
     await shot('phone-1-home'); await p.screenshot({ path: path.join(img, 'g-home.jpg'), quality: 80, scale: 'device', type: 'jpeg' });
-    await p.click('[data-prog=gada]'); await shot('phone-4-gada'); await p.click('[data-back]');
-    await p.click('[data-tab=lib]'); await shot('phone-5-library'); await p.click('[data-tab=prog]'); await shot('phone-6-progress');
+    await p.click('[data-prog=gada]'); await shot('phone-8-gada'); await p.click('[data-back]');
+    await p.click('[data-tab=lib]'); await p.click('[data-sec=mudgar]'); await p.waitForTimeout(1500); await shot('phone-5-library');
+    await p.click('[data-move=mudgar_single]'); await p.evaluate(() => { const a = __ak.anims[0]; a.turn.yaw = 140; }); await p.waitForTimeout(6000);
+    await p.evaluate(() => { __ak.anims[0].stop = true; __ak.anims[0].t = 2.2; }); await shot('phone-2-move-3d'); await p.screenshot({ path: path.join(img, 'g-move.jpg'), quality: 80, scale: 'device', type: 'jpeg' }); await p.click('[data-back]'); await p.click('[data-tab=prog]'); await shot('phone-6-progress');
   };
   const land = async (id, name, tap, runs) => {
     const p = await open({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
@@ -36,13 +39,13 @@ const seed = () => {
   const art = async () => {
     const p = await open({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 });
     await p.evaluate(async () => {
-      const { solve, poseAt, drawGuru } = await import('./js/guru.js'), { frameSet, MOVES } = await import('./js/moves.js');
-      document.body.innerHTML = '<div style="position:fixed;inset:0;background:linear-gradient(#4a1a0d,#a2472a 78%,#7d3018 78.2%)"><canvas id="a" width="1024" height="500" style="position:absolute"></canvas><div style="position:absolute;left:64px;top:118px"><div style="font:800 118px/1 \'Baloo 2\'">अखाड़ा</div><div style="font:700 40px/1.35 \'Baloo 2\';margin-top:14px">उस्ताद सिखाए, कैमरा गिने</div><div style="font:600 29px/1.4 \'Baloo 2\';color:#ffcf99">दंड, बैठक, गदा, मुगदर</div></div></div>';
-      const g = document.getElementById('a').getContext('2d'), G = (id, t, x, s, y = 438) => drawGuru(g, solve(poseAt(frameSet(MOVES[id], 'front'), t, 1, 'front').pose, 'front'), x, y, s, { equip: MOVES[id].eq });
-      G('gada_360', 0.1, 800, 92);
+      const { drawMove3d, heatNow, info3d } = await import('./js/body3d.js'), { MOVES } = await import('./js/moves.js');
+      document.body.innerHTML = '<div style="position:fixed;inset:0;background:linear-gradient(#4a1a0d,#a2472a 78%,#7d3018 78.2%)"><canvas id="a" width="1024" height="500" style="position:absolute"></canvas><div style="position:absolute;left:64px;top:118px"><div style="font:800 118px/1 \'Baloo 2\'">अखाड़ा</div><div style="font:700 40px/1.35 \'Baloo 2\';margin-top:14px">3D कोच सिखाए, कैमरा गिने</div><div style="font:600 29px/1.4 \'Baloo 2\';color:#ffcf99">दंड, बैठक, गदा, मुगदर</div></div></div>';
+      const g = document.getElementById('a').getContext('2d'), mv = MOVES.gada_360, t = info3d.cycle(mv.id) * 0.8;
+      drawMove3d(g, mv, 560, 8, 440, 480, 1, { t, yaw: -30, heat: heatNow(mv, info3d.pose(mv.id, t)), floor: [0.35, 0.14, 0.07, 0.6] });
     });
     await p.screenshot({ path: path.join(out, 'feature-graphic-1024x500.png') });
   };
-  await Promise.all([portrait(), land('gada_360', 'phone-2-gada-count', true, 2), land('baithak', 'phone-7-baithak-count', false, 4), art()]);
+  await Promise.all([portrait(), land('gada_360', 'phone-4-gada-count', true, 2), land('baithak', 'phone-7-baithak-count', false, 4), art()]);
   fs.copyFileSync(path.join(img, 'icon-512.png'), path.join(out, 'app-icon-512.png')); await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

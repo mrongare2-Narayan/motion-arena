@@ -349,7 +349,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
     // Ustad holding it, in the start position
     const fr = frameSet(m, m.view), J = solve(fr[0], m.view);
     woodPanel(g, 840, 166, 424, 534, { fill: 'rgba(60,20,8,0.6)' });
-    if (!man(g, 'pick', m, 0.01, 850, 250, 404, 370, { still: true })) drawGuru(g, J, 1052, 600, 84, { equip: m.eq });
+    if (!man(g, 'pick', m, 0.01, 850, 316, 404, 376, { still: true })) drawGuru(g, J, 1052, 600, 84, { equip: m.eq });
     bubble(g, 860, 180, 384, m.pickHi || 'सामान तैयार करो', 'शुरुआती पोज़ में खड़े हो जाओ = तैयार');
     if (pickOK > 0) { g.strokeStyle = GOOD; g.lineWidth = 12; g.beginPath(); g.arc(1052, 650, 26, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(pickOK / 1.5, 0, 1)); g.stroke(); }
     okButton(g, '✓ उठा लिया • OK', 270, 560 + 60);
@@ -531,7 +531,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
     woodPanel(g, RP.x, RP.y, RP.w, RP.h, { fill: 'rgba(50,16,6,0.78)' });
     // the Ustad, small, doing the move
     const fr = frameSet(m, m.view), J = solve(poseAt(fr, clock, 0.9, m.view).pose, m.view);
-    const small = isTimer(m) ? ready3d() : man(g, 'small', m, clock * 0.8, RP.x + 4, RP.y + 14, 176, 236); if (!small) drawGuru(g, J, RP.x + 90, RP.y + 250, 52, { equip: m.eq });
+    const man3 = isTimer(m) ? ready3d() : man(g, 'small', m, clock * 0.8, RP.x + 2, RP.y + 14, 190, 290); if (!man3) drawGuru(g, J, RP.x + 90, RP.y + 250, 52, { equip: m.eq });
     const said = line.text && clock - line.t < 4 ? line.text : (cnt && cnt.liveFault() ? cnt.liveFault().hi : isTimer(m) ? 'मेरे साथ करो' : phase === 'count' ? 'तैयार?' : 'चलो, शुरू!');
     bubble(g, RP.x + 170, RP.y + 22, RP.w - 186, said, '');
     const t = it();
@@ -568,11 +568,11 @@ export function akhadaSession(ctx, plan, opt = {}) {
   }
   function drawRest(g, m) {
     const t = it(), left = Math.max(0, t.rest - pt), nxt = si < t.sets ? { mv: m, set: si + 1 } : items[idx + 1] ? { mv: items[idx + 1].mv, set: 1 } : null;
-    woodPanel(g, 30, 110, 600, 590, { title: 'आराम • REST' });
-    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 20; g.beginPath(); g.arc(330, 300, 110, 0, 7); g.stroke();
-    g.strokeStyle = SAFFRON; g.lineCap = 'round'; g.beginPath(); g.arc(330, 300, 110, -Math.PI / 2, -Math.PI / 2 + 6.283 * (left / Math.max(1, t.rest))); g.stroke(); g.lineCap = 'butt';
-    txt(g, `${Math.ceil(left)}`, 330, 296, 90, '#fff');
-    ptxt(g, '💧 पानी पी लो, गहरी साँस लो', 330, 450, 22, CREAM, 'center', '800');
+    woodPanel(g, 30, 166, 600, 534, { title: 'आराम • REST' });
+    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 20; g.beginPath(); g.arc(330, 330, 104, 0, 7); g.stroke();
+    g.strokeStyle = SAFFRON; g.lineCap = 'round'; g.beginPath(); g.arc(330, 330, 104, -Math.PI / 2, -Math.PI / 2 + 6.283 * (left / Math.max(1, t.rest))); g.stroke(); g.lineCap = 'butt';
+    txt(g, `${Math.ceil(left)}`, 330, 326, 84, '#fff');
+    ptxt(g, '💧 पानी पी लो, गहरी साँस लो', 330, 466, 22, CREAM, 'center', '800');
     if (lastSet && !lastSet.timer) {
       g.fillStyle = 'rgba(0,0,0,0.35)'; rrect(g, 60, 490, 540, 180, 16); g.fill();
       ptxt(g, 'पिछला सेट', 80, 516, 16, '#ffcf99', 'left', '800');
@@ -582,12 +582,12 @@ export function akhadaSession(ctx, plan, opt = {}) {
       ptxt(g, lastSet.form >= 0.8 ? 'शाबाश! साफ़ फ़ॉर्म।' : lastSet.form >= 0.55 ? 'ठीक है – अगले सेट में धीरे और पूरा।' : 'धीरे करो, पूरा रेंज – गिनती अपने आप आएगी।', 80, 646, 18, lastSet.form >= 0.8 ? GOOD : '#ffd9a8', 'left', '700');
     }
     if (nxt) {
-      woodPanel(g, 650, 110, 614, 590, { title: 'अगला • NEXT' });
-      txt(g, `${nxt.mv.icon || ''} ${nxt.mv.hi}`, 957, 160, 32, CREAM);
-      ptxt(g, nxt.mv === m ? `सेट ${nxt.set}/${t.sets}` : `${(EQUIP[nxt.mv.eq] || EQUIP.none).hi}`, 957, 196, 20, SAFFRON, 'center', '800');
+      woodPanel(g, 650, 166, 614, 534, { title: 'अगला • NEXT' });
+      txt(g, `${nxt.mv.icon || ''} ${nxt.mv.hi}`, 957, 214, 30, CREAM);
+      ptxt(g, nxt.mv === m ? `सेट ${nxt.set}/${t.sets}` : `${(EQUIP[nxt.mv.eq] || EQUIP.none).hi}`, 957, 248, 20, SAFFRON, 'center', '800');
       const fr = frameSet(nxt.mv, nxt.mv.view), J = solve(poseAt(fr, clock, 0.7, nxt.mv.view).pose, nxt.mv.view);
-      if (!man(g, 'next', nxt.mv, clock * 0.7, 660, 214, 594, 470)) drawGuru(g, J, 957, 620, 98, { equip: nxt.mv.eq });
-    } else { woodPanel(g, 650, 110, 614, 590, {}); txt(g, '🏁 आखिरी सेट पूरा!', 957, 400, 40, CREAM); }
+      if (!man(g, 'next', nxt.mv, clock * 0.7, 660, 262, 594, 430)) drawGuru(g, J, 957, 620, 98, { equip: nxt.mv.eq });
+    } else { woodPanel(g, 650, 166, 614, 534, {}); txt(g, '🏁 आखिरी सेट पूरा!', 957, 400, 40, CREAM); }
   }
   function drawStop(g) {
     woodPanel(g, 160, 120, W - 320, 560, { title: 'रुक गए • STOPPED' });
@@ -620,7 +620,8 @@ export function akhadaSession(ctx, plan, opt = {}) {
       ptxt(g, x.sets.map(q => q.timer ? '✓' : (q.reps + (q.extra ? `(+${q.extra})` : ''))).join('  •  '), 420, y, 19, '#ffe9cc', 'left', '700');
       if (!x.sets[0].timer) { ptxt(g, `${Math.round(f * 100)}%`, 900, y, 20, f >= 0.8 ? GOOD : f >= 0.55 ? '#ffe066' : BAD, 'left', '800'); stars(g, starsOf(f), 1070, y, 22); }
     });
-    ptxt(g, `⏱ ${fmt(total)}   •   ⭐ ${Math.round(G.scores[0])}   •   ${logText()}   •   ${result ? '✓ प्रगति सेव हो गई ' : 'कुछ रिकॉर्ड नहीं हुआ'}`, W / 2, 462, 19, SAFFRON, 'center', '800');
+    txt(g, logText(), W / 2, 470, 32, '#fff');
+    ptxt(g, `⏱ ${fmt(total)}   •   ⭐ ${Math.round(G.scores[0])}   •   ${result ? '✓ प्रगति सेव हो गई ' : 'कुछ रिकॉर्ड नहीं हुआ'}`, W / 2, 512, 18, CREAM, 'center', '800');
   };
   return G;
 }

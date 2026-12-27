@@ -4,18 +4,20 @@
 Akhada: Desi Kasrat, Gada
 
 ## Short description, Hindi (max 80)
-दंड, बैठक, गदा, मुगदर। उस्ताद सिखाए, कैमरा रेप गिने। बिना इंटरनेट।
+दंड, बैठक, गदा, मुगदर। 3D कोच सिखाए, कैमरा रेप गिने। बिना इंटरनेट।
 
 ## Short description, English (max 80)
 Dand, baithak, gada and mudgar training. Your camera counts the reps, offline.
 
 ## Full description, Hindi
-फ़ोन सामने रखो और अखाड़ा शुरू। उस्ताद हर मूव करके दिखाता है, हिंदी में बोलकर सिखाता है, और फ़ोन का कैमरा आपके रेप गिनता है। आधा रेप नहीं गिना जाता।
+फ़ोन सामने रखो और अखाड़ा शुरू। 3D कोच हर मूव करके दिखाता है, हिंदी में बोलकर सिखाता है, और फ़ोन का कैमरा आपके रेप गिनता है। आधा रेप नहीं गिना जाता।
 
 इसमें क्या है
 • 60 से ज़्यादा मूव: दंड, बैठक, सपाटे, प्लैंक, गदा, मुगदर, क्लब (जोड़ी), समतोला
 • 10 तैयार कसरतें, 5 बिना किसी सामान के
-• 4 लेवल: शिष्य, साधक, पहलवान, उस्ताद
+• 3D आदमी को उँगली से चारों तरफ़ घुमाओ, और देखो कि किस मांसपेशी पर ज़ोर पड़ता है: वह लाल होकर गरम दिखती है
+• 4 लेवल: Beginner, Intermediate, Advanced, Expert
+• रोज़ का लॉग: कितने kg उठाए, कितने रोटेशन और रेप किए (सामान का वज़न आप लिखते हैं)
 • हर कसरत में वार्म-अप और कूल-डाउन
 • प्रगति: कौन से दिन कसरत की, फ़ॉर्म कैसा रहा, कौन सी मांसपेशियाँ चलीं
 • बिना कैमरे के भी चलता है, सिर्फ़ टाइमर से
@@ -28,15 +30,18 @@ Dand, baithak, gada and mudgar training. Your camera counts the reps, offline.
 • गदा, मुगदर, क्लब और समतोला वाली कसरत के लिए असली सामान चाहिए। वह ऐप के साथ नहीं मिलता। बिना सामान वाली कसरतें किसी भी चीज़ के बिना होती हैं।
 • आवाज़ के लिए फ़ोन में हिंदी Text-to-speech होना चाहिए।
 • 18 साल से बड़ों के लिए।
+• मांसपेशियों की गरमी मूव के हिसाब से अंदाज़ा है, शरीर पर नापी हुई नहीं।
 • यह मेडिकल डिवाइस नहीं है और किसी बीमारी की पहचान, इलाज या रोकथाम नहीं करता। कोई बीमारी या चोट हो तो पहले डॉक्टर से पूछें।
 
 ## Full description, English
-Stand your phone up and the akhada is open. The Ustad shows each move, coaches you in Hindi, and the phone's camera counts your reps. Half reps do not count.
+Stand your phone up and the akhada is open. A 3D coach shows each move, coaches you in Hindi, and the phone's camera counts your reps. Half reps do not count.
 
 What is inside
 • 60+ moves: dand, baithak, sapate, plank, gada, mudgar, Indian clubs (jori), samtola
 • 10 ready workouts, 5 of them with no equipment
-• 4 levels, from beginner to Ustad
+• Turn the 3D man with your finger and see which muscles do the work: they glow red hot
+• 4 levels: Beginner, Intermediate, Advanced, Expert
+• Daily log: kg moved, rotations and reps (you enter the weight of your own equipment)
 • Warm-up and cool-down in every workout
 • Progress: training days, form score and the muscles you worked
 • Works without the camera too, as a guided timer
@@ -49,6 +54,7 @@ Please note
 • The gada, mudgar, club and samtola workouts need the real equipment, which is not included. The no-equipment workouts need nothing.
 • The app and its voice are in Hindi. The voice needs Hindi text-to-speech on your phone.
 • For adults, 18 and over.
+• The muscle glow is an estimate for each move, not a measurement of your body.
 • Akhada is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Consult a healthcare professional for medical advice, diagnosis or treatment.
 
 ## Play Console answers

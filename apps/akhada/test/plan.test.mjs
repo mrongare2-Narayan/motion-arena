@@ -21,4 +21,11 @@ ok(P.canLevelUp(), 'level-up offered after clean sessions'); P.setLevel(2); ok(P
 P.logPain('knee'); const plan = P.buildProgram('desi'); ok(plan.skipped.includes('baithak') && !plan.items.some(x => x.mv.id === 'baithak') && plan.easy, 'knee pain removes baithak'); P.clearPain(); ok(!P.recentPain().length, 'pain can be cleared');
 for (const w of ['shoulder', 'elbow', 'back', 'knee', 'wrist']) { P.logPain(w); for (const p of P.PROGRAMS) P.buildProgram(p.id); P.clearPain(); }
 ok(P.streak() === 1, 'streak counts days, not sessions');
+// the kg / rotation log
+const L = await import('../www/js/log.js'), sess = (moves, kg = {}) => ({ d: P.today(), t: 1, mins: 10, moves, kg });
+let T = L.totals([sess({ mudgar_single: { sets: [set(10, 1), set(8, 1)] }, baithak: { sets: [set(20, 1)] }, plank: { sets: [{ hold: 40, reps: 40, form: 1 }] }, warm_arms: { sets: [{ timer: true, secs: 30, reps: 0 }] } }, { mudgar: 4.5 })]);
+ok(T.kg === 81 && T.rot === 18 && T.reps === 20 && T.mins === 10 && !T.est && !T.noKg, 'log totals ' + JSON.stringify(T));
+ok(L.totals([sess({ mudgar_double: { sets: [set(5, 1)] } }, { mudgar: 4 })]).kg === 40, 'a pair moving together counts twice');
+T = L.totals([sess({ gada_360: { sets: [{ timer: true, secs: 40, reps: 0 }] } })]); ok(T.est && T.noKg && T.rot > 3 && T.rot < 30 && T.kg === 0, 'timer sets are marked as an estimate ' + JSON.stringify(T));
+L.setKg('gada', 5.2); ok(L.kgOf('gada') === 5, 'weight in half kilos'); L.addManual('gada_360', 30, 6); ok(L.totals(L.byDay(P.AK.sessions)[0][1]).kg >= 180, 'typed-in work counts'); ok(P.canLevelUp() === false || P.formOf(P.AK.sessions.slice(-1)) === null, 'typed-in work has no form score');
 console.log(fails ? `${fails} failed` : 'plan tests passed'); process.exit(fails ? 1 : 0);

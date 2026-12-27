@@ -7,6 +7,7 @@ import { MOTION, keyAt, cycle3 } from './motion3.js';
 const FILE = new URL('../img/body3d.bin', import.meta.url).href, TAU = Math.PI * 2;
 let rig = null, mesh = null, gl = null, cv = null, P = null, failed = false; const waiting = [];
 export const ready3d = () => !!mesh && !failed;
+export const wait3d = () => !mesh && !failed; // still loading (well under a second)
 export const on3d = (f) => { if (ready3d()) f(); else if (!failed) waiting.push(f); };
 
 // ---------------- loading ----------------
@@ -224,4 +225,4 @@ function trail(g, mv, t, R, x, y, k) {
 export const info3d = { yaw: (id) => MOTION[id].yaw, pose: (id, t) => pose3(id, t), cycle: cycle3, get rig() { return rig; }, bounds: boundsOf };
 
 // the standing man with a fixed heat per muscle (progress page, muscle list)
-export function drawStanding(g, x, y, w, h, k, heat, yaw, t) { const R = render3d(w * k, h * k, { S: solve3(rig, REST_POSE), eq: 'none', yaw, heat, t, floor: [0.45, 0.22, 0.12, 0.4] }); if (R) g.drawImage(R.canvas, 0, R.sy, R.w, R.h, x, y, w, h); return !!R; }
+export function drawStanding(g, x, y, w, h, k, heat, yaw, t, pitch) { if (!ready3d()) return false; const R = render3d(w * k, h * k, { S: solve3(rig, REST_POSE), eq: 'none', yaw, pitch, heat, t, floor: [0.45, 0.22, 0.12, 0.4] }); if (R) g.drawImage(R.canvas, 0, R.sy, R.w, R.h, x, y, w, h); return !!R; }

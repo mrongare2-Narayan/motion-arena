@@ -73,7 +73,7 @@ const squat = (low, x0, x1, o = {}) => [{ d: 1.25, s: 0, ...WIDE, ...x0, ...(o.a
 def('gada_squat', { yaw: 50 }, squat(1.12, SHOULDER, SHOULDER));
 def('mudgar_squat', { yaw: 50 }, squat(1.12, HOLD([0, -0.5, 0.44], [0, 1, 0.02]), HOLD([0, -0.5, 0.46], [0, 1, 0.02])));
 const BAR = (y, z, w = 0.4, p) => ({ L: [-w, y, z], R: [w, y, z], u: [1, 0, 0], ...(p || DOWN) });
-def('samtola_squat', { yaw: 50 }, squat(1.12, BAR(-0.4, 0.42), BAR(-0.42, 0.44)));
+def('samtola_squat', { yaw: 50 }, squat(1.12, BAR(-0.14, 0.38), BAR(-0.16, 0.4)));
 const RACK = BAR(-0.02, 0.36, 0.46, { Lp: [-0.25, -0.55, 1], Rp: [0.25, -0.55, 1] });
 def('samtola_front_squat', { yaw: 50 }, squat(1.08, RACK, RACK, { b: { lean: 24 } }));
 // ---------------- samtola ----------------
