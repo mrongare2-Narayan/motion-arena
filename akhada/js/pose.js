@@ -1,4 +1,5 @@
 // Camera + MediaPipe pose tracking – everything runs on this device.
+import { _t } from './i18n.js';
 import { FilesetResolver, PoseLandmarker } from '../../lib/vision_bundle.mjs';
 
 const base = new URL('../../lib/', import.meta.url).href;
@@ -7,7 +8,7 @@ const wait = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));
 // Ask for a sharp, fast picture (720p, up to 60 fps) – flagship phones give it, others fall back step by step.
 export async function startCamera(video, facing = 'user') {
   if (video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('इस ब्राउज़र में कैमरा नहीं खुल सकता');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error(_t('इस ब्राउज़र में कैमरा नहीं खुल सकता'));
   // Some phones (e.g. foldables) refuse exact sizes – try simpler requests one by one.
   const tries = [
     { audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } } },
@@ -54,7 +55,7 @@ const gpuCrashed = () => { try { return !!localStorage.getItem(GPU_MARK); } catc
 
 // pref: 'auto' | 'lite' | 'full'. Auto = full model on GPU, lite on CPU, and steps down by itself if too slow.
 export async function createTracker(numPoses = 3, onStatus = () => { }, pref = 'auto') {
-  onStatus('कैमरा तैयार हो रहा है… (पहली बार 10–20 सेकंड)');
+  onStatus(_t('कैमरा तैयार हो रहा है… (पहली बार 10–20 सेकंड)'));
   const fileset = await FilesetResolver.forVisionTasks(base + 'wasm');
   let lm = null, lastErr, delegate = null, model = null;
   const plan = [];
@@ -65,7 +66,7 @@ export async function createTracker(numPoses = 3, onStatus = () => { }, pref = '
     if (d === 'GPU' && noGpu) continue;
     try {
       if (d === 'GPU') try { localStorage.setItem(GPU_MARK, '1'); } catch (e) { }
-      onStatus('कैमरा तैयार हो रहा है… (पहली बार 10–20 सेकंड)');
+      onStatus(_t('कैमरा तैयार हो रहा है… (पहली बार 10–20 सेकंड)'));
       // GPU setup can hang on some phones: give it a time limit, then try the next option.
       lm = await Promise.race([PoseLandmarker.createFromOptions(fileset, OPTS(m, d, numPoses)),
         wait(d === 'GPU' ? 15000 : 40000).then(() => { throw new Error(d + ' AI load timeout'); })]);

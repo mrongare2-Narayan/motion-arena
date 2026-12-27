@@ -3,11 +3,12 @@
 // stale lines are dropped, safety lines cut in. Mute is saved.
 // Coaching: counts reps out loud, pushes when you slow down ("चलो, आखिरी है!"), praises extra reps,
 // and NEVER pushes for more when the form is poor.
+import { _t } from './i18n.js';
 import { S } from './engine.js';
 import { speak, cancelSpeech, canSpeak } from './speech.js';
 import { AK, saveAK } from './plan.js';
 
-const NUM = ['शून्य', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ', 'दस', 'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह', 'सत्रह', 'अठारह', 'उन्नीस', 'बीस', 'इक्कीस', 'बाईस', 'तेईस', 'चौबीस', 'पच्चीस', 'छब्बीस', 'सत्ताईस', 'अट्ठाईस', 'उनतीस', 'तीस'];
+const NUM = [_t('शून्य'), _t('एक'), _t('दो'), _t('तीन'), _t('चार'), _t('पाँच'), _t('छह'), _t('सात'), _t('आठ'), _t('नौ'), _t('दस'), _t('ग्यारह'), _t('बारह'), _t('तेरह'), _t('चौदह'), _t('पंद्रह'), _t('सोलह'), _t('सत्रह'), _t('अठारह'), _t('उन्नीस'), _t('बीस'), _t('इक्कीस'), _t('बाईस'), _t('तेईस'), _t('चौबीस'), _t('पच्चीस'), _t('छब्बीस'), _t('सत्ताईस'), _t('अट्ठाईस'), _t('उनतीस'), _t('तीस')];
 export const numHi = (n) => NUM[n] || String(n);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -49,9 +50,9 @@ export class Voice {
 }
 
 // ---------------- coaching for one set ----------------
-const PUSH = ['चलो, रुको मत!', 'हिम्मत रखो, करो!', 'हो जाएगा, चलो!', 'एक और, चलो!', 'शाबाश, लगे रहो!'];
-const PRAISE = ['शाबाश!', 'बहुत बढ़िया!', 'जय बजरंगबली!', 'वाह पहलवान!', 'एकदम सही!'];
-const EXTRA = ['वाह! बढ़िया बढ़िया!', 'और एक हो सकता है!', 'कमाल कर दिया!', 'बढ़िया, एक और!'];
+const PUSH = [_t('चलो, रुको मत!'), _t('हिम्मत रखो, करो!'), _t('हो जाएगा, चलो!'), _t('एक और, चलो!'), _t('शाबाश, लगे रहो!')];
+const PRAISE = [_t('शाबाश!'), _t('बहुत बढ़िया!'), _t('जय बजरंगबली!'), _t('वाह पहलवान!'), _t('एकदम सही!')];
+const EXTRA = [_t('वाह! बढ़िया बढ़िया!'), _t('और एक हो सकता है!'), _t('कमाल कर दिया!'), _t('बढ़िया, एक और!')];
 export class SetCoach {
   constructor(voice, target, opt = {}) {
     this.v = voice; this.target = target; this.t = 0; this.lastRep = 0; this.times = []; this.recent = []; this.extra = 0;
@@ -63,7 +64,7 @@ export class SetCoach {
     const counted = e.q === 'good' || e.q === 'ok';
     this.recent.push(counted && e.q === 'good' ? 1 : counted ? 0.6 : 0); if (this.recent.length > 4) this.recent.shift();
     if (!counted) {
-      this.v.say(e.hi || 'ये गिनती में नहीं', 3, { key: 'nc' + (e.hi || ''), gap: 2 });
+      this.v.say(e.hi || _t('ये गिनती में नहीं'), 3, { key: 'nc' + (e.hi || ''), gap: 2 });
       return;
     }
     if (this.lastRep) this.times.push(this.t - this.lastRep);
@@ -71,7 +72,7 @@ export class SetCoach {
     if (this.full) return; // enough extra reps: the set is closing
     if (this.done) { // extra reps after the target
       this.extra++;
-      this.v.say(this.extra >= this.maxExtra ? 'शाबाश पहलवान! बस, अब आराम।' : pick(EXTRA), 2, { gap: 0 });
+      this.v.say(this.extra >= this.maxExtra ? _t('शाबाश पहलवान! बस, अब आराम।') : pick(EXTRA), 2, { gap: 0 });
       this.extraUntil = this.t + (this.extra >= this.maxExtra ? 1.5 : 5);
       if (this.extra >= this.maxExtra) this.full = true;
       return;
@@ -80,14 +81,14 @@ export class SetCoach {
     if (left <= 0) {
       this.done = true;
       const good = this.form() >= 0.8;
-      if (good && this.allowExtra) { this.v.say('शाबाश! सेट पूरा। बढ़िया फ़ॉर्म, एक और हो सकता है?', 2, { gap: 0 }); this.extraOpen = true; this.extraUntil = this.t + 6; }
-      else { this.v.say(good ? 'शाबाश! सेट पूरा।' : 'सेट पूरा। अगली बार फ़ॉर्म और साफ़।', 2, { gap: 0 }); this.extraUntil = this.t + 1.2; }
+      if (good && this.allowExtra) { this.v.say(_t('शाबाश! सेट पूरा। बढ़िया फ़ॉर्म, एक और हो सकता है?'), 2, { gap: 0 }); this.extraOpen = true; this.extraUntil = this.t + 6; }
+      else { this.v.say(good ? _t('शाबाश! सेट पूरा।') : _t('सेट पूरा। अगली बार फ़ॉर्म और साफ़।'), 2, { gap: 0 }); this.extraUntil = this.t + 1.2; }
       return;
     }
-    if (left === 1) this.v.say(`${numHi(reps)}। आखिरी है, चलो!`, 2, { gap: 0 });
-    else if (left === 2) this.v.say(`${numHi(reps)}। बस दो और!`, 2, { gap: 0 });
-    else if (e.q === 'ok' && e.hi) this.v.say(`${numHi(reps)}। ${e.hi}`, 2, { gap: 0 });
-    else if (reps % 5 === 0) this.v.say(`${numHi(reps)}। ${pick(PRAISE)}`, 1, { gap: 0 });
+    if (left === 1) this.v.say(_t`${numHi(reps)}। आखिरी है, चलो!`, 2, { gap: 0 });
+    else if (left === 2) this.v.say(_t`${numHi(reps)}। बस दो और!`, 2, { gap: 0 });
+    else if (e.q === 'ok' && e.hi) this.v.say(_t`${numHi(reps)}। ${e.hi}`, 2, { gap: 0 });
+    else if (reps % 5 === 0) this.v.say(_t`${numHi(reps)}। ${pick(PRAISE)}`, 1, { gap: 0 });
     else this.v.say(numHi(reps), 1, { gap: 0, ttl: 1.2 });
   }
   form() { return this.recent.length ? this.recent.reduce((a, b) => a + b, 0) / this.recent.length : 1; }
@@ -99,9 +100,9 @@ export class SetCoach {
     const idle = this.t - (this.lastRep || 0), limit = Math.max(4, avg * 2.2);
     if (idle > limit && this.t - this.pushT > Math.max(4, avg * 1.5)) {
       this.pushT = this.t;
-      if (this.form() < 0.55 && this.recent.length >= 2) { this.v.say('आराम से। पहले फ़ॉर्म, फिर गिनती।', 3, { key: 'formfirst', gap: 10 }); return; }
+      if (this.form() < 0.55 && this.recent.length >= 2) { this.v.say(_t('आराम से। पहले फ़ॉर्म, फिर गिनती।'), 3, { key: 'formfirst', gap: 10 }); return; }
       const left = this.target - reps;
-      this.v.say(left === 1 ? 'चलो, आखिरी है!' : left === 2 ? 'बस दो और!' : pick(PUSH), 2, { key: 'push', gap: 3 });
+      this.v.say(left === 1 ? _t('चलो, आखिरी है!') : left === 2 ? _t('बस दो और!') : pick(PUSH), 2, { key: 'push', gap: 3 });
     }
   }
   // set finished? (target reached and the extra window closed)

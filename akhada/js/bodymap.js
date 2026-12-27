@@ -1,6 +1,7 @@
 // Akhada – anatomical muscle map (front + back), drawn in code (no 3D engine, fast on phones).
 // Shows the ESTIMATED muscle engagement of the chosen exercise: red = primary, orange = secondary, yellow = supporting.
 // The glow follows the user's real movement (rep progress from the camera) – it is a visual guide, NOT a measurement.
+import { _t } from './i18n.js';
 import { MUSCLES } from './body.js';
 
 // Right half of the body in a 0..440 tall box (x = 0 is the centre line). Left half is mirrored.
@@ -86,7 +87,7 @@ function model(view, fem) {
 }
 
 export const ROLE_COL = { p: [255, 45, 45], s: [255, 140, 40], t: [255, 212, 59] };
-export const MODES = [['muscle', 'Muscles', 'मांसपेशी'], ['heat', 'Heatmap', 'हीटमैप'], ['xray', 'X-ray', 'एक्स-रे'], ['skeleton', 'Skeleton', 'हड्डियाँ']];
+export const MODES = [['muscle', 'Muscles', _t('मांसपेशी')], ['heat', 'Heatmap', _t('हीटमैप')], ['xray', 'X-ray', _t('एक्स-रे')], ['skeleton', 'Skeleton', _t('हड्डियाँ')]];
 export function roleOf(e, mid) { if (!e) return null; return e.mus.p.includes(mid) ? 'p' : e.mus.s.includes(mid) ? 's' : e.mus.t.includes(mid) ? 't' : null; }
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
@@ -138,7 +139,7 @@ export function bestView(e) {
   return sc(e.mus.p, 2) + sc(e.mus.s, 1) > 0 ? 'back' : 'front';
 }
 export function drawLegend(g, x, y, ptxt, size = 15) {
-  const items = [['p', 'Primary', 'मुख्य'], ['s', 'Secondary', 'सहायक'], ['t', 'Supporting', 'साथ में'], [null, 'Not involved', '']];
+  const items = [['p', 'Primary', _t('मुख्य')], ['s', 'Secondary', _t('सहायक')], ['t', 'Supporting', _t('साथ में')], [null, 'Not involved', '']];
   items.forEach(([r, en, hi], i) => {
     const yy = y + i * (size + 9);
     g.fillStyle = r ? rgba(ROLE_COL[r], 1) : 'rgba(150,160,175,0.6)'; g.beginPath(); g.arc(x + 7, yy, 7, 0, 7); g.fill();
