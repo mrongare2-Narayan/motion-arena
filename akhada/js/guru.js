@@ -203,7 +203,7 @@ export function equipTip(type, J, s = 1) {
 }
 
 // ---------------- the Ustad himself ----------------
-const SKIN = '#c98652', SKIN_D = '#8a5530', LANGOT = '#ff8c1a', SASH = '#c62828';
+const SKIN = '#c98652', SKIN_D = '#8a5530', SHORTS = '#222a38';
 function limb(g, a, b, w, col, edge) {
   g.strokeStyle = edge; g.lineWidth = w + 3; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
   g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
@@ -254,18 +254,15 @@ export function drawGuru(g, J, cx, footY, s, opt = {}) {
     const m = { x: (j.sm.x * 0.62 + j.hm.x * 0.38), y: (j.sm.y * 0.62 + j.hm.y * 0.38) };
     if (!side) { g.beginPath(); g.arc(m.x - W(0.16), m.y - W(0.05), W(0.16), 0.2, Math.PI - 0.2); g.stroke(); g.beginPath(); g.arc(m.x + W(0.16), m.y - W(0.05), W(0.16), 0.2, Math.PI - 0.2); g.stroke(); }
   }
-  // langot + sash
-  if (!ghost) {
-    const d = { x: j.sm.x - j.hm.x, y: j.sm.y - j.hm.y }, L = Math.hypot(d.x, d.y) || 1, ux = d.x / L, uy = d.y / L, nx = -uy, ny = ux;
-    const wd = side ? 0.22 : 0.32;
-    const p = (k, u) => ({ x: j.hm.x + nx * W(k) + ux * W(u), y: j.hm.y + ny * W(k) + uy * W(u) });
-    g.fillStyle = SASH; g.beginPath(); [p(-wd, 0.2), p(wd, 0.2), p(wd, 0.08), p(-wd, 0.08)].forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); g.fill();
-    g.fillStyle = LANGOT; g.beginPath(); [p(-wd, 0.09), p(wd, 0.09), p(wd * 0.8, -0.12), p(0, -0.24), p(-wd * 0.8, -0.12)].forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); g.fill();
-    g.strokeStyle = edge; g.lineWidth = 1.5; g.stroke();
-  }
   // near legs / both legs (front)
   const legs = side ? ['r'] : ['l', 'r'];
   for (const s2 of legs) { limb(g, j[s2 + 'h'], j[s2 + 'k'], W(0.27), col(s2 + 'k', skin), edge); limb(g, j[s2 + 'k'], j[s2 + 'a'], W(0.2), col(s2 + 'a', skin), edge); }
+  if (!ghost) { // shorts
+    for (const s2 of side ? ['r'] : ['l', 'r']) { const a = j[s2 + 'h'], b = j[s2 + 'k']; limb(g, a, { x: a.x + (b.x - a.x) * 0.5, y: a.y + (b.y - a.y) * 0.5 }, W(0.3), SHORTS, edge); }
+    const d = { x: j.sm.x - j.hm.x, y: j.sm.y - j.hm.y }, L = Math.hypot(d.x, d.y) || 1, ux = d.x / L, uy = d.y / L, nx = -uy, ny = ux, wd = side ? 0.2 : 0.31;
+    const p = (k, u) => ({ x: j.hm.x + nx * W(k) + ux * W(u), y: j.hm.y + ny * W(k) + uy * W(u) });
+    g.fillStyle = SHORTS; g.beginPath(); [p(-wd, 0.18), p(wd, 0.18), p(wd, -0.12), p(-wd, -0.12)].forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); g.fill();
+  }
   // feet
   for (const s2 of side ? ['l', 'r'] : ['l', 'r']) {
     const a = j[s2 + 'a'], fx = side ? W(BODY.foot) : (s2 === 'l' ? -W(0.08) : W(0.08));
@@ -278,18 +275,12 @@ export function drawGuru(g, J, cx, footY, s, opt = {}) {
   if (!ghost) {
     // short black hair on top
     g.fillStyle = '#1d140e'; g.beginPath(); g.arc(j.head.x, j.head.y, hr, Math.PI * 1.08, Math.PI * 1.92); g.closePath(); g.fill();
-    const fx = side ? hr * 0.45 : 0;
-    // tilak
-    g.strokeStyle = '#e53935'; g.lineWidth = Math.max(2, hr * 0.12); g.beginPath(); g.moveTo(j.head.x + fx, j.head.y - hr * 0.55); g.lineTo(j.head.x + fx, j.head.y - hr * 0.25); g.stroke();
     // eyes
     g.fillStyle = '#1d140e';
     if (side) { g.beginPath(); g.arc(j.head.x + hr * 0.55, j.head.y - hr * 0.1, hr * 0.1, 0, 7); g.fill(); }
     else { g.beginPath(); g.arc(j.head.x - hr * 0.35, j.head.y - hr * 0.08, hr * 0.1, 0, 7); g.arc(j.head.x + hr * 0.35, j.head.y - hr * 0.08, hr * 0.1, 0, 7); g.fill(); }
-    // big curled moustache
-    g.strokeStyle = '#1d140e'; g.lineWidth = Math.max(2.5, hr * 0.17);
-    const my = j.head.y + hr * 0.3, mx = j.head.x + (side ? hr * 0.5 : 0);
-    g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx - hr * 0.5, my + hr * 0.12, mx - hr * 0.7, my - hr * 0.18); g.stroke();
-    if (!side) { g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx + hr * 0.5, my + hr * 0.12, mx + hr * 0.7, my - hr * 0.18); g.stroke(); }
+    // mouth
+    g.strokeStyle = SKIN_D; g.lineWidth = Math.max(1.5, hr * 0.08); const mx = j.head.x + (side ? hr * 0.62 : 0), my = j.head.y + hr * 0.42, mw = hr * (side ? 0.18 : 0.26); g.beginPath(); g.moveTo(mx - mw, my); g.lineTo(mx + mw, my); g.stroke();
   }
   // arms (near arm last)
   const arms = side ? ['r'] : ['l', 'r'];

@@ -438,10 +438,10 @@ export const SECTIONS = [
 ];
 export const CORE_IDS = Object.values(MOVES).filter(m => m.core).map(m => m.id);
 export const LEVELS = [
-  { n: 1, name: 'Shishya', hi: 'शिष्य', desc: 'Front holds, pendulums, light clubs, easy dand-baithak' },
-  { n: 2, name: 'Sadhak', hi: 'साधक', desc: 'Basic circles and swings, samtola basics' },
-  { n: 3, name: 'Pehlwan', hi: 'पहलवान', desc: '360, mudgar alternate swing, full dand, sapate' },
-  { n: 4, name: 'Ustad', hi: 'उस्ताद', desc: 'Combos and flows' },
+  { n: 1, name: 'Shishya', en: 'Beginner', hi: 'शिष्य', desc: 'Front holds, pendulums, light clubs, easy dand-baithak' },
+  { n: 2, name: 'Sadhak', en: 'Intermediate', hi: 'साधक', desc: 'Basic circles and swings, samtola basics' },
+  { n: 3, name: 'Pehlwan', en: 'Advanced', hi: 'पहलवान', desc: '360, mudgar alternate swing, full dand, sapate' },
+  { n: 4, name: 'Ustad', en: 'Expert', hi: 'उस्ताद', desc: 'Combos and flows' },
 ];
 export const movesIn = (sec) => Object.values(MOVES).filter(m => m.sec.includes(sec));
 export const frameSet = (mv, view) => (mv.frames && (mv.frames[view] || mv.frames.front || mv.frames.side)) || [{ d: 1 }];

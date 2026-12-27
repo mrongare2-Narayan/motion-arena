@@ -7,11 +7,13 @@ import { drawBody, ROLE_COL } from './bodymap.js';
 import { MUSCLES } from './body.js';
 import { S, saveSettings } from './engine.js';
 import { canSpeak, speak } from './speech.js';
+import { load3d, ready3d, wait3d, on3d, drawMove3d, drawStanding, Heat, info3d } from './body3d.js';
+import { totals, linesOf, byDay, kgOf, setKg, fillKg, addManual, num, KG_STEP, KG_START, pieces } from './log.js';
 import { startWorkout, trainBack, training, _test } from './train.js';
 import { forgetGpuCrash } from './pose.js';
 import { inApp, openAppSettings } from './device.js';
 
-const VERSION = '1.0';
+const VERSION = '1.1';
 const app = document.getElementById('app'), nav = document.getElementById('nav');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mins = (s) => `${Math.max(1, Math.round(s / 60))} मिनट`;
@@ -23,11 +25,19 @@ const ICON = {
 };
 const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
-// ---------------- the Ustad in menus: every <canvas data-mv> shows that move ----------------
-let anims = [];
+// ---------------- the coach in menus: every <canvas data-mv> shows that move ----------------
+// 3D man when the phone can draw him, the simple 2D figure until he is loaded (or when WebGL is missing).
+let anims = [], thumbs = [];
+const FLOOR = [0.45, 0.22, 0.12, 0.55];
+const fit = (c) => { const dpr = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (w && (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr))) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } return [w, h, dpr]; };
+function paint3d(a, t, still) { // returns false when 3D is not available
+  if (!ready3d()) return wait3d(); const [w, h, k] = fit(a.c); if (!w) return true; const g = a.c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
+  const T = a.turn, S = drawMove3d(g, a.mv, 0, 0, w, h, k, { t, yaw: T ? T.yaw : undefined, pitch: T ? T.pitch : undefined, heat: still ? {} : a.heat, trail: !still, floor: still ? null : FLOOR, zoom: still ? 1.25 : 1 });
+  if (S && T && a.onStep && S.step !== a.step) { a.step = S.step; a.onStep(S.step); }
+  return !!S;
+}
 function paintGuru(c, mv, view, t, thumb) {
-  const dpr = Math.min(2.5, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (!w) return;
-  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const [w, h, dpr] = fit(c); if (!w) return;
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const v = hasView(mv, view) ? view : hasView(mv, 'front') ? 'front' : 'side', fr = frameSet(mv, v);
   // lying / floor moves are wide, standing ones are tall: fit the whole movement in the box
@@ -47,18 +57,32 @@ function bounds(fr, v, eq) {
   return b;
 }
 function setupCanvases(root) {
-  anims = anims.filter(a => a.c.isConnected);
+  anims = anims.filter(a => a.c.isConnected); thumbs = thumbs.filter(a => a.c.isConnected);
   root.querySelectorAll('canvas[data-mv]').forEach(c => {
     const mv = MOVES[c.dataset.mv], view = c.dataset.view || mv.view;
-    if (c.hasAttribute('data-still')) paintGuru(c, mv, view, (frameSet(mv, view)[0].d || 1) * +c.dataset.still, true); else anims.push({ c, mv, view });
+    if (c.hasAttribute('data-still')) { if (!ready3d() && !wait3d()) paintGuru(c, mv, view, (frameSet(mv, view)[0].d || 1) * +c.dataset.still, true); thumbs.push({ c, mv }); }
+    else anims.push({ c, mv, view, heat: new Heat(), t: 0, rate: 0.85, turn: c.hasAttribute('data-spin') ? { yaw: info3d.yaw(mv.id), pitch: 8 } : null });
   });
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let last = 0;
 function tick(ms) {
-  if (!training() && !document.hidden && ms - last > 30) { last = ms; for (const a of anims) if (a.c.isConnected) paintGuru(a.c, a.mv, a.view, calm.matches ? 0.6 : ms / 1000); }
+  if (!training() && !document.hidden && ms - last > 30) {
+    const dt = Math.min(0.1, (ms - last) / 1000); last = ms;
+    for (const a of anims) if (a.c.isConnected) { if (!a.stop) a.t += dt * a.rate; if (a.draw) a.draw(a); else if (!paint3d(a, a.t)) paintGuru(a.c, a.mv, a.view, a.t); }
+    if (ready3d()) for (let n = 0; n < 3 && thumbs.length; n++) { const a = thumbs.shift(); if (a.c.isConnected) paint3d(a, info3d.cycle(a.mv.id) * 0.3, true); } // small pictures: a few per frame, so scrolling stays smooth
+  }
   requestAnimationFrame(tick);
 }
+load3d().then(() => { if (!ready3d()) setupCanvases(app); });
+on3d(() => { app.querySelectorAll('[data-need3d]').forEach(e => { e.hidden = false; }); });
+// turn the man with a finger (left/right all the way round, up/down a little) – vertical swipes still scroll the page
+let drag = null;
+const turnOf = (c) => anims.find(a => a.c === c);
+document.addEventListener('pointerdown', (e) => { const c = e.target.closest && e.target.closest('canvas[data-spin]'), a = c && turnOf(c); if (!a || !ready3d()) return; drag = { a, x: e.clientX, y: e.clientY, yaw: a.turn.yaw, pitch: a.turn.pitch, id: e.pointerId }; try { c.setPointerCapture(e.pointerId); } catch (x) { } });
+document.addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; const T = drag.a.turn; T.yaw = drag.yaw - (e.clientX - drag.x) * 0.6; T.pitch = Math.max(-4, Math.min(50, drag.pitch + (e.clientY - drag.y) * 0.25)); pressView(null); });
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { drag = null; });
+function pressView(v) { app.querySelectorAll('[data-yaw]').forEach(b => b.setAttribute('aria-pressed', b.dataset.yaw === v)); }
 requestAnimationFrame(tick);
 
 // ---------------- navigation ----------------
@@ -66,11 +90,11 @@ const TABS = [['home', 'होम', 'home'], ['lib', 'लाइब्रेर�
 let stack = [{ s: 'home' }], sheet = null;
 const cur = () => stack[stack.length - 1];
 function show(push) {
-  const { s, a } = cur(); closeSheet();
+  const { s, a } = cur(); closeSheet(); drag = null;
   const full = !TABS.some(t => t[0] === s);
   app.className = full ? 'full' : ''; nav.hidden = full;
   nav.firstElementChild.innerHTML = TABS.map(([id, l, ic]) => `<button data-tab="${id}"${id === s ? ' aria-current="page"' : ''}>${svg(ic)}${l}</button>`).join('');
-  app.innerHTML = SCREENS[s](a); anims = []; setupCanvases(app); if (AFTER[s]) AFTER[s](a);
+  app.innerHTML = SCREENS[s](a); anims = []; thumbs = []; setupCanvases(app); if (AFTER[s]) AFTER[s](a);
   scrollTo(0, push ? 0 : cur().y || 0);
 }
 function open(s, a) { cur().y = scrollY; stack.push({ s, a }); show(true); }
@@ -95,17 +119,24 @@ function closeSheet() { if (sheet) sheet.remove(); sheet = null; }
 // ---------------- screens ----------------
 const topBar = (title) => `<div class="top"><button class="back" data-back aria-label="वापस">${svg('back')}</button><h1>${title}</h1></div>`;
 const press = (on) => ` aria-pressed="${!!on}"`;
-function levelSeg() { return `<div class="seg">${LEVELS.map(l => `<button data-level="${l.n}"${press(l.n === level())}>${l.hi}</button>`).join('')}</div>`; }
+function levelSeg() { return `<div class="seg">${LEVELS.map(l => `<button data-level="${l.n}"${press(l.n === level())}>${l.en}<small>${l.hi}</small></button>`).join('')}</div>`; }
+const lvName = (n) => `${LEVELS[n - 1].en} (${LEVELS[n - 1].hi})`;
 const LEVEL_NOTE = ['नई शुरुआत: आसान मूव, 2 सेट', 'रोज़ की आदत: पूरे मूव, 3 सेट', 'मज़बूत पकड़: 360 और सपाटे, 3 सेट', 'सबसे कठिन: कॉम्बो और फ़्लो, 4 सेट'];
 const programRow = (p) => {
-  const off = level() < (p.min || 1), t = off ? `${LEVELS[p.min - 1].hi} लेवल से` : mins(planSecs(buildProgram(p.id)));
+  const off = level() < (p.min || 1), t = off ? `${LEVELS[p.min - 1].en} से` : mins(planSecs(buildProgram(p.id)));
   return `<button class="row${off ? ' off' : ''}" data-prog="${p.id}"><canvas data-mv="${p.face}" data-still="${p.face === 'surya' ? 0 : 0.9}"></canvas><span class="b"><b>${p.hi}</b><span class="mut sm">${p.desc}</span></span><span class="e">${t}</span></button>`;
 };
 const moveRow = (mv, right) => `<button class="row" data-move="${mv.id}"><canvas data-mv="${mv.id}" data-still="${mv.id === 'surya' ? 0 : 0.9}"></canvas><span class="b"><b>${esc(mv.hi)}</b><span class="mut sm">${esc(mv.name)}</span></span><span class="e">${right}</span></button>`;
 
+// weight of the user's own equipment (one piece); needed only for the kg log
+const kgBox = (eq) => { const k = kgOf(eq), two = ['club', 'mudgar'].includes(eq); return `<div class="note kg" data-kgbox="${eq}"><p><b>आपका ${eqHi(eq)}</b><span class="mut sm">${two ? 'एक पीस का वज़न, ' : ''}kg लॉग के लिए</span></p><button data-kg="-1" aria-label="कम करो">−</button><output>${k ? num(k) + ' kg' : 'नहीं लिखा'}</output><button data-kg="1" aria-label="ज़्यादा करो">+</button></div>`; };
+const tiles = (t) => `<div class="stats four"><div><b>${t.kg ? num(t.kg) : t.noKg ? '?' : 0}</b><span class="mut">kg उठाए</span></div><div><b>${num(t.rot)}</b><span class="mut">रोटेशन</span></div><div><b>${num(t.reps)}</b><span class="mut">रेप</span></div><div><b>${num(t.mins)}</b><span class="mut">मिनट</span></div></div>`;
+const lineRow = (l) => `<div class="row"><span class="b"><b>${esc(l.mv.hi)}</b><span class="mut sm">${l.hold ? `${l.sets} सेट` : `${l.est ? 'करीब ' : ''}${l.reps} ${l.rot ? 'रोटेशन' : 'रेप'}${l.kg ? ` × ${num(l.kg)} kg${pieces(l.id) > 1 ? ' × 2' : ''}` : ''}`}</span></span><span class="e">${l.hold ? (l.secs >= 60 ? `${Math.round(l.secs / 60)} मिनट` : `${Math.round(l.secs)} सेकंड`) : l.vol ? `${num(l.vol)} kg` : l.mv.eq !== 'none' ? 'वज़न नहीं लिखा' : ''}</span></div>`;
+const dayName = (d) => (d === today() ? 'आज' : new Date(d + 'T12:00').toLocaleDateString('hi-IN', { weekday: 'short', day: 'numeric', month: 'long' }));
+
 const SCREENS = {
   gate: () => `<div class="gate"><canvas data-mv="gada_360"></canvas>
-    <h1>अखाड़ा</h1><p class="mut">उस्ताद सिखाएगा, कैमरा गिनेगा।</p>
+    <h1>अखाड़ा</h1><p class="mut">3D कोच करके दिखाएगा, कैमरा गिनेगा।</p>
     <ul><li>यह ऐप 18 साल से बड़ों के लिए है।</li><li>गदा, मुगदर और समतोला भारी होते हैं। घुमाते समय बच्चे और जानवर दूर रखो, पंखा बंद रखो।</li><li>कोई बीमारी, चोट या दर्द है तो पहले डॉक्टर से पूछो। तेज़ दर्द या चक्कर आए तो तुरंत रुको।</li><li>कैमरे की तस्वीर फ़ोन से बाहर नहीं जाती।</li></ul>
     <button class="btn" data-ok18>मैं 18+ हूँ, शुरू करो</button><p style="text-align:center;margin-top:12px"><a href="privacy.html" data-page>प्राइवेसी पॉलिसी</a></p></div>`,
 
@@ -115,7 +146,7 @@ const SCREENS = {
     <section class="hero"><canvas data-mv="${P.face}"></canvas><div class="t"><p>आज की कसरत</p><h1>${P.hi}</h1><p>${plan.main} मूव, करीब ${mins(planSecs(plan))}</p><p>${eqHi(P.eq)}</p></div>
       <button class="btn" data-start="${P.id}">शुरू करो</button></section>
     ${pains.length ? `<div class="note"><p>${pains.map(painHi).join(', ')} में दर्द बताया था, इसलिए उसके मूव हटे हुए हैं।</p><button data-painok>अब ठीक है</button></div>` : ''}
-    ${canLevelUp() ? `<div class="note"><p>पिछली 5 कसरतों का फ़ॉर्म बढ़िया रहा। ${LEVELS[level()].hi} लेवल आज़माओ?</p><button data-level="${level() + 1}">हाँ</button></div>` : ''}
+    ${canLevelUp() ? `<div class="note"><p>पिछली 5 कसरतों का फ़ॉर्म बढ़िया रहा। ${lvName(level() + 1)} लेवल आज़माओ?</p><button data-level="${level() + 1}">हाँ</button></div>` : ''}
     <h2>लेवल</h2>${levelSeg()}<p class="mut sm" style="margin-top:8px">${LEVEL_NOTE[level() - 1]}</p>
     <h2>बिना सामान</h2><div class="list">${PROGRAMS.filter(p => p.eq === 'none').map(programRow).join('')}</div>
     <h2>सामान के साथ</h2><div class="list">${PROGRAMS.filter(p => p.eq !== 'none').map(programRow).join('')}</div>
@@ -126,7 +157,7 @@ const SCREENS = {
     const P = programOf(id), off = level() < (P.min || 1), plan = buildProgram(id), main = plan.items.filter(x => !x.warm);
     return `${topBar(P.hi)}<div class="stage"><canvas data-mv="${P.face}"></canvas></div>
     <p style="margin:12px 0">${P.desc}। करीब ${mins(planSecs(plan))}, ${eqHi(P.eq)}।</p>
-    ${off ? `<div class="note"><p>यह ${LEVELS[P.min - 1].hi} लेवल से शुरू होता है। पहले हल्के क्लब या बिना सामान वाली कसरत से पकड़ बनाओ।</p></div><button class="btn sec" data-level="${P.min}">${LEVELS[P.min - 1].hi} लेवल चुनो</button>`
+    ${off ? `<div class="note"><p>यह ${lvName(P.min)} लेवल से शुरू होता है। पहले हल्के क्लब या बिना सामान वाली कसरत से पकड़ बनाओ।</p></div><button class="btn sec" data-level="${P.min}">${LEVELS[P.min - 1].en} लेवल चुनो</button>`
       : `<button class="btn" data-start="${id}">शुरू करो</button>`}
     ${plan.skipped.length ? `<p class="mut sm" style="margin-top:10px">दर्द की वजह से हटे: ${plan.skipped.map(k => MOVES[k].hi).join(', ')}</p>` : ''}
     <h2>इसमें क्या है</h2><div class="list"><div class="row"><span class="b"><b>वार्म-अप</b><span class="mut sm">गर्दन, कंधे, कलाई, कमर, टखने</span></span><span class="e">3 मिनट</span></div>
@@ -138,18 +169,21 @@ const SCREENS = {
     const S0 = SECTIONS.find(s => s.id === sec), list = movesIn(sec).filter(m => m.id !== 'cool_stretch').sort((a, b) => a.lvl - b.lvl);
     return `<div class="top"><h1>सारे मूव</h1></div><div class="chips">${LIB_ORDER.map(k => SECTIONS.find(s => s.id === k)).map(s => `<button data-sec="${s.id}"${press(s.id === sec)}>${s.hi.replace(/ \(.*/, '')}</button>`).join('')}</div>
     ${sec === 'dakshin' ? '<p class="mut sm" style="margin-bottom:10px">स्रोत: Om Shiva Yoga का Karlakattai पेज और Wikipedia "Indian club"।</p>' : ''}
-    <div class="list" aria-label="${S0.name}">${list.map(m => moveRow(m, LEVELS[m.lvl - 1].hi)).join('')}</div>`;
+    <div class="list" aria-label="${S0.name}">${list.map(m => moveRow(m, LEVELS[m.lvl - 1].en)).join('')}</div>`;
   },
 
-  move: ({ id, view }) => {
-    const mv = MOVES[id], both = hasView(mv, 'front') && hasView(mv, 'side'), v = view || mv.view, lv = Math.max(level(), mv.lvl);
+  move: ({ id }) => {
+    const mv = MOVES[id], v = mv.view, lv = Math.max(level(), mv.lvl), hot = (mv.mus.p || []).map(k => MUSCLES[k]).filter(Boolean);
     const bad = mv.mistakes || (mv.det && mv.det.faults ? mv.det.faults.map(f => f.hi) : []), hard = mv.lvl > level();
-    const n = mv.offCam ? 1800 : repsFor(mv, lv), sets = mv.offCam || mv.group ? 1 : setsFor(level());
-    return `${topBar(esc(mv.hi))}<div class="stage"><canvas data-mv="${id}" data-view="${v}"></canvas></div>${both ? `<div class="seg" style="margin-top:10px"><button data-view="front"${press(v === 'front')}>सामने</button><button data-view="side"${press(v === 'side')}>साइड</button></div>` : ''}
-    <p style="margin:12px 0">${eqHi(mv.eq)}, ${sets > 1 ? sets + ' सेट, ' : ''}${amount(mv, n)}। ${mv.offCam ? 'बाहर जाकर करो।' : mv.mode === 'timer' ? 'टाइमर के साथ, उस्ताद को देखकर करो।' : 'कैमरा गिनेगा, आधा रेप नहीं गिना जाएगा।'}</p>
-    ${hard ? `<div class="note"><p>यह ${LEVELS[mv.lvl - 1].hi} लेवल का मूव है और आपका लेवल ${LEVELS[level() - 1].hi} है। पहले बिना वज़न के, धीरे सीखो।</p></div>` : ''}
+    const n = mv.offCam ? 1800 : repsFor(mv, lv), sets = mv.offCam || mv.group ? 1 : setsFor(level()), hide = ready3d() ? '' : ' hidden';
+    return `${topBar(esc(mv.hi))}<div class="stage big"><canvas data-mv="${id}" data-view="${v}" data-spin role="img" aria-label="${esc(mv.name)}: 3D"></canvas><p class="turnhint" data-need3d${hide}>↔ उँगली से घुमाओ</p><p class="cap" id="cap">${esc(mv.steps[0].hi)}</p></div>
+    <div data-need3d${hide}><div class="seg" style="margin-top:10px"><button data-yaw="0">सामने</button><button data-yaw="90">साइड</button><button data-yaw="180">पीछे</button><button data-slow aria-pressed="false">धीमा</button></div>
+    <div class="heat"><i></i><p><span>कम ज़ोर</span><span>ज़्यादा ज़ोर</span></p>${hot.length ? `<p class="hot">सबसे गरम: <b>${hot.map(m => m.hi).join(', ')}</b></p>` : ''}<p class="mut sm">मूव के हिसाब से अंदाज़ा, आपके शरीर पर नापा हुआ नहीं।</p></div></div>
+    <p style="margin:12px 0">${eqHi(mv.eq)}, ${sets > 1 ? sets + ' सेट, ' : ''}${amount(mv, n)}। ${mv.offCam ? 'बाहर जाकर करो।' : mv.mode === 'timer' ? 'टाइमर के साथ, 3D कोच को देखकर करो।' : 'कैमरा गिनेगा, आधा रेप नहीं गिना जाएगा।'}</p>
+    ${hard ? `<div class="note"><p>यह ${lvName(mv.lvl)} लेवल का मूव है और आपका लेवल ${lvName(level())} है। पहले बिना वज़न के, धीरे सीखो।</p></div>` : ''}
+    ${mv.eq !== 'none' ? kgBox(mv.eq) : ''}
     <button class="btn" data-startmv="${id}">यह मूव करो</button>
-    <h2>कैसे करें</h2><ol class="steps">${mv.steps.map(s => `<li>${esc(s.hi)}</li>`).join('')}</ol>
+    <h2>कैसे करें</h2><ol class="steps" id="steps">${mv.steps.map(s => `<li>${esc(s.hi)}</li>`).join('')}</ol>
     <dl>${[['साँस', mv.breath], ['कैमरे के लिए', mv.offCam ? '' : mv.standHi], ['आसान करना हो', mv.easier], ['कठिन करना हो', mv.harder], ['मांसपेशियाँ', [...mv.mus.p, ...mv.mus.s].map(k => (MUSCLES[k] || { hi: k }).hi).join(', ')]].filter(x => x[1] && x[1] !== '—').map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
     ${bad.length ? `<h2>ये गलतियाँ मत करो</h2><ul class="plain">${bad.slice(0, 4).map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
     ${mv.source ? `<p class="mut sm" style="margin-top:14px">स्रोत: ${esc(mv.source)}</p>` : ''}`;
@@ -157,20 +191,23 @@ const SCREENS = {
 
   prog: () => {
     const ss = AK.sessions, m0 = weekStart(), days = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(m0); d.setDate(m0.getDate() + i); return d; }), done = new Set(ss.map(s => s.d));
-    if (!ss.length) return `<div class="top"><h1>प्रगति</h1></div><p style="margin:8px 0 18px">पहली कसरत के बाद यहाँ दिन, फ़ॉर्म और चली हुई मांसपेशियाँ दिखेंगी।</p><button class="btn" data-start="${suggested().id}">आज की कसरत शुरू करो</button>`;
-    const f = formOf(ss.slice(-10)), reps = ss.reduce((t, s) => t + Object.values(s.moves).reduce((u, x) => u + x.sets.reduce((v, q) => v + (q.timer || q.hold >= 1 ? 0 : q.reps || 0), 0), 0), 0);
-    return `<div class="top"><h1>प्रगति</h1></div>
-    <div class="stats"><div><b>${ss.length}</b><span class="mut">कसरत</span></div><div><b>${ss.reduce((a, s) => a + s.mins, 0)}</b><span class="mut">मिनट</span></div><div><b>${reps}</b><span class="mut">रेप</span></div>${f != null ? `<div><b>${Math.round(f * 100)}%</b><span class="mut">फ़ॉर्म</span></div>` : ''}</div>
-    <h2>यह हफ़्ता</h2><div class="week">${days.map((d, i) => `<span>${['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'][i]}<i class="${done.has(today(d)) ? 'on' : ''}${today(d) === today() ? ' now' : ''}">${d.getDate()}</i></span>`).join('')}</div>
-    <h2>इस हफ़्ते चली मांसपेशियाँ</h2><div class="map"><canvas id="map"></canvas></div><p class="key">${[['p', 'ज़्यादा'], ['s', 'मध्यम'], ['t', 'हल्का']].map(([k, l]) => `<span><i style="background:rgb(${ROLE_COL[k]})"></i>${l}</span>`).join('')}</p><p class="mut sm" style="text-align:center">मूव के हिसाब से अंदाज़ा, नापा हुआ नहीं।</p>
-    <h2>पिछली कसरतें</h2><div class="list">${ss.slice(-20).reverse().map(s => { const q = formOf([s]); return `<div class="row"><span class="b"><b>${esc(s.name || '')}</b><span class="mut sm">${new Date(s.t).toLocaleDateString('hi-IN', { day: 'numeric', month: 'long' })}${s.stopped ? ', बीच में रोकी' : ''}</span></span><span class="e">${s.mins} मिनट${q != null ? `<br>फ़ॉर्म ${Math.round(q * 100)}%` : ''}</span></div>`; }).join('')}</div>`;
+    if (!ss.length) return `<div class="top"><h1>प्रगति</h1></div><p style="margin:8px 0 18px">पहली कसरत के बाद यहाँ रोज़ का लॉग दिखेगा: कितने kg उठाए, कितने रोटेशन और रेप किए, और कौन सी मांसपेशी चली।</p><button class="btn" data-start="${suggested().id}">आज की कसरत शुरू करो</button><button class="btn txt" data-addlog>+ खुद से लिखो</button>`;
+    const f = formOf(ss.slice(-10)), all = byDay(ss), now = all.length && all[0][0] === today() ? all[0][1] : [], T = totals(now), W = totals(ss.filter(x => x.d >= today(m0)));
+    return `<div class="top"><h1>प्रगति</h1>${f != null ? `<span class="mut">फ़ॉर्म ${Math.round(f * 100)}%</span>` : ''}</div>
+    <h2 style="margin-top:4px">आज का लॉग</h2>${tiles(T)}${T.est ? '<p class="mut sm">बिना कैमरे वाले मूव की गिनती समय से निकाला अंदाज़ा है।</p>' : ''}
+    ${T.noKg ? '<div class="note"><p>किसी सामान का वज़न नहीं लिखा, इसलिए kg पूरे नहीं गिने।</p><button data-fillkg>वज़न लिखो</button></div>' : ''}
+    ${now.length ? `<div class="list" style="margin-top:10px">${now.flatMap(linesOf).map(lineRow).join('')}</div>` : '<p class="mut" style="margin:6px 0">आज अभी कुछ नहीं किया।</p>'}
+    <button class="btn txt" data-addlog>+ खुद से लिखो</button>
+    <h2>यह हफ़्ता</h2><div class="week">${days.map((d, i) => `<span>${['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'][i]}<i class="${done.has(today(d)) ? 'on' : ''}${today(d) === today() ? ' now' : ''}">${d.getDate()}</i></span>`).join('')}</div><p class="mut" style="margin-top:10px">हफ़्ते में: ${num(W.kg)} kg, ${num(W.rot)} रोटेशन, ${num(W.reps)} रेप, ${num(W.mins)} मिनट</p>
+    <h2>इस हफ़्ते चली मांसपेशियाँ</h2><div class="map"><canvas id="map" data-spin role="img" aria-label="3D"></canvas></div><p class="key">${[['#ff3414', 'ज़्यादा'], ['#ff7a1a', 'मध्यम'], ['#ffb347', 'हल्का']].map(([k, l]) => `<span><i style="background:${k}"></i>${l}</span>`).join('')}</p><p class="mut sm" style="text-align:center">${wait3d() || ready3d() ? "उँगली से घुमाओ। " : ""}मूव के हिसाब से अंदाज़ा, नापा हुआ नहीं।</p>
+    ${all.some(x => x[0] !== today()) ? `<h2>पुराने दिन</h2>${all.filter(x => x[0] !== today()).slice(0, 30).map(([d, a]) => { const t = totals(a); return `<details class="day"><summary><b>${dayName(d)}</b><span class="mut sm">${[t.kg ? num(t.kg) + ' kg' : '', t.rot ? num(t.rot) + ' रोटेशन' : '', t.reps ? num(t.reps) + ' रेप' : '', t.mins ? num(t.mins) + ' मिनट' : ''].filter(Boolean).join(', ')}</span></summary><div class="list">${a.flatMap(linesOf).map(lineRow).join('')}</div></details>`; }).join('')}` : ''}`;
   },
 
   set: () => {
     const seg = (key, val, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-set="${key}" data-val="${v}"${press(String(val) === String(v))}>${l}</button>`).join('')}</div>`;
     return `<div class="top"><h1>सेटिंग</h1></div>
     <div class="set"><h3>लेवल</h3>${levelSeg()}</div>
-    <div class="set"><h3>उस्ताद की आवाज़</h3>${seg('mute', AK.mute, [[false, 'चालू'], [true, 'बंद']])}${canSpeak() ? '<button class="btn txt" data-say>आवाज़ सुनकर देखो</button>' : '<p class="mut sm" style="margin-top:8px">इस फ़ोन में हिंदी आवाज़ नहीं मिली। फ़ोन की Settings में "Text-to-speech" खोलकर हिंदी आवाज़ डाउनलोड करो।</p>'}</div>
+    <div class="set"><h3>कोच की आवाज़</h3>${seg('mute', AK.mute, [[false, 'चालू'], [true, 'बंद']])}${canSpeak() ? '<button class="btn txt" data-say>आवाज़ सुनकर देखो</button>' : '<p class="mut sm" style="margin-top:8px">इस फ़ोन में हिंदी आवाज़ नहीं मिली। फ़ोन की Settings में "Text-to-speech" खोलकर हिंदी आवाज़ डाउनलोड करो।</p>'}</div>
     <div class="set"><h3>बीप और घंटी</h3>${seg('sound', S.sound, [[true, 'चालू'], [false, 'बंद']])}</div>
     <div class="set"><h3>कैमरा</h3>${seg('cam', AK.cam, [['user', 'आगे वाला'], ['environment', 'पीछे वाला']])}<p class="mut sm" style="margin-top:8px">पीछे वाला तब चुनो जब फ़ोन की स्क्रीन TV पर दिख रही हो।</p></div>
     <div class="set"><h3>कैमरे की समझ</h3>${seg('model', AK.model, [['auto', 'अपने आप'], ['lite', 'तेज़'], ['full', 'बारीक']])}<p class="mut sm" style="margin-top:8px">कसरत अटक-अटक कर चले तो "तेज़" चुनो।</p></div>
@@ -182,13 +219,28 @@ const SCREENS = {
 };
 const LIB_ORDER = ['desi', 'uttar', 'clubs', 'gada', 'mudgar', 'samtola', 'dakshin', 'modern', 'recovery'];
 const AFTER = {
+  move: () => { // the step he is doing right now lights up
+    const a = anims.find(q => q.turn), cap = document.getElementById('cap'), li = document.querySelectorAll('#steps li'); if (!a) return;
+    a.onStep = (i) => { if (a.mv.steps[i]) cap.textContent = `${i + 1}. ${a.mv.steps[i].hi}`; li.forEach((x, k) => x.classList.toggle('on', k === i)); };
+  },
   prog: () => {
-    const c = document.getElementById('map'); if (!c) return;
-    const dpr = Math.min(2.5, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; c.width = w * dpr; c.height = h * dpr;
-    const g = c.getContext('2d'); g.scale(dpr, dpr); const roles = rolesOf(weekLoad());
-    drawBody(g, w * 0.3, 6, h - 12, { view: 'front', roles }); drawBody(g, w * 0.7, 6, h - 12, { view: 'back', roles });
+    const c = document.getElementById('map'); if (!c) return; const roles = rolesOf(weekLoad()), heat = {}; for (const [k, v] of Object.entries(roles)) heat[k] = { p: 0.95, s: 0.6, t: 0.34 }[v] || 0;
+    const a = { c, t: 0, rate: 1, turn: { yaw: 25, pitch: 6 }, seen: '' }; anims.push(a);
+    a.draw = () => { // redrawn only when something changed
+      const key = [ready3d(), a.turn.yaw, a.turn.pitch, c.clientWidth].join(); if (key === a.seen) return; a.seen = key; const [w, h, k] = fit(c), g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
+      if (!drawStanding(g, 0, 0, w, h, k, heat, a.turn.yaw, 0, a.turn.pitch)) { drawBody(g, w * 0.3, 6, h - 12, { view: 'front', roles }); drawBody(g, w * 0.7, 6, h - 12, { view: 'back', roles }); }
+    };
   },
 };
+// ---------------- log sheets ----------------
+function openAddLog() {
+  const g = SECTIONS.filter(x => x.id !== 'recovery'), seen = new Set(), opt = (m) => { if (seen.has(m.id) || m.kind === 'hold' || m.offCam) return ''; seen.add(m.id); return `<option value="${m.id}">${esc(m.hi)} (${esc(m.name)})</option>`; };
+  openSheet(`<h1>खुद से लिखो</h1><p class="mut" style="margin-bottom:10px">जो आपने ऐप के बिना किया।</p><label class="f">कसरत<select id="lm">${g.map(x => `<optgroup label="${esc(x.hi)}">${movesIn(x.id).map(opt).join('')}</optgroup>`).join('')}</select></label>
+    <div class="two"><label class="f">कितनी बार<input id="lr" type="number" inputmode="numeric" min="1" max="5000" placeholder="50"></label><label class="f" id="lkw">वज़न kg (एक का)<input id="lk" type="number" inputmode="decimal" min="0" max="60" step="0.5" placeholder="5"></label></div>
+    <button class="btn" data-savelog>लॉग में जोड़ो</button><button class="btn txt" data-close>वापस</button>`);
+  const sel = document.getElementById('lm'), f = () => { const m = MOVES[sel.value]; document.getElementById('lkw').hidden = m.eq === 'none'; document.getElementById('lk').value = kgOf(m.eq) || ''; }; sel.onchange = f; f();
+}
+function openFillKg() { const eqs = [...new Set(AK.sessions.filter(s => s.d === today()).flatMap(linesOf).filter(l => l.mv.eq !== 'none' && !l.kg).map(l => l.mv.eq))]; openSheet(`<h1>आपके सामान का वज़न</h1>${eqs.map(kgBox).join('')}<button class="btn" data-filldone>ठीक है</button>`); }
 
 // ---------------- starting a workout ----------------
 let pending = null; // (camera) => plan
@@ -196,7 +248,8 @@ function askStart(make, title) {
   pending = make;
   const p = make(true), side = p.items.some(x => !x.warm && x.mv.view === 'side' && !x.mv.offCam), offCam = p.items.every(x => x.mv.offCam);
   if (offCam) return go(false);
-  openSheet(`<h1>${title}: फ़ोन ऐसे रखो</h1><ol class="steps"><li>फ़ोन को आड़ा करके कमर की ऊँचाई पर टिकाओ, स्क्रीन आपकी तरफ़।</li><li>ढाई मीटर पीछे खड़े हो, सिर से पैर तक दिखो।</li>${side ? '<li>ज़मीन वाले मूव में फ़ोन नीचे रखकर उसके सामने साइड से आओ। उस्ताद बताएगा कब।</li>' : ''}<li>रोकना हो तो लाल STOP दबाओ, या उस पर हाथ रखे रहो।</li></ol>
+  openSheet(`<h1>${title}: फ़ोन ऐसे रखो</h1><ol class="steps"><li>फ़ोन को आड़ा करके कमर की ऊँचाई पर टिकाओ, स्क्रीन आपकी तरफ़।</li><li>ढाई मीटर पीछे खड़े हो, सिर से पैर तक दिखो।</li>${side ? '<li>ज़मीन वाले मूव में फ़ोन नीचे रखकर उसके सामने साइड से आओ। कोच बताएगा कब।</li>' : ''}<li>रोकना हो तो लाल STOP दबाओ, या उस पर हाथ रखे रहो।</li></ol>
+    ${[...new Set(p.items.filter(x => !x.warm && x.mv.eq !== 'none').map(x => x.mv.eq))].map(kgBox).join('')}
     <button class="btn" style="margin-top:14px" data-go="1">कैमरे के साथ शुरू</button><button class="btn sec" data-go="0">बिना कैमरे, सिर्फ़ टाइमर</button><button class="btn txt" data-close>वापस</button>`);
 }
 function go(camera) {
@@ -225,13 +278,19 @@ document.addEventListener('click', (e) => {
   else if ('painok' in d) { clearPain(); refresh(); }
   else if (d.prog) open('program', d.prog);
   else if (d.move) open('move', { id: d.move });
-  else if (d.view) { cur().a.view = d.view; refresh(); }
+  else if (d.yaw) { const a = anims.find(q => q.turn); if (a) { a.turn.yaw = +d.yaw; a.turn.pitch = 8; pressView(d.yaw); } }
+  else if ('slow' in d) { const a = anims.find(q => q.turn), on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); if (a) a.rate = on ? 0.35 : 0.85; }
+  else if (d.kg) { const eq = b.closest('[data-kgbox]').dataset.kgbox, k = kgOf(eq); setKg(eq, k ? k + d.kg * KG_STEP[eq] : d.kg > 0 ? KG_START[eq] : 0); document.querySelectorAll(`[data-kgbox="${eq}"] output`).forEach(o => { o.textContent = kgOf(eq) ? num(kgOf(eq)) + ' kg' : 'नहीं लिखा'; }); }
+  else if ('addlog' in d) openAddLog();
+  else if ('fillkg' in d) openFillKg();
+  else if ('filldone' in d) { fillKg(); closeSheet(); refresh(); }
+  else if ('savelog' in d) { const id = document.getElementById('lm').value, n = document.getElementById('lr'), kg = +document.getElementById('lk').value || 0; if (!(+n.value >= 1 && +n.value <= 5000)) { n.focus(); return; } if (kg && MOVES[id].eq !== 'none' && !kgOf(MOVES[id].eq)) setKg(MOVES[id].eq, kg); addManual(id, +n.value, Math.min(60, kg)); closeSheet(); refresh(); }
   else if (d.sec) { const x = app.querySelector('.chips').scrollLeft; cur().a = d.sec; show(true); app.querySelector('.chips').scrollLeft = x; }
   else if (d.start) { const P = programOf(d.start); askStart((camera) => buildProgram(P.id, { camera }), P.hi); }
   else if (d.startmv) { const mv = MOVES[d.startmv]; askStart((camera) => buildSingle(mv.id, { camera }), mv.hi); }
   else if (d.go) go(d.go === '1');
   else if ('perm' in d) openAppSettings();
-  else if ('say' in d) speak('शाबाश पहलवान! आवाज़ आ रही है।');
+  else if ('say' in d) speak('शाबाश! आवाज़ आ रही है।');
   else if (d.set) {
     const v = d.val;
     if (d.set === 'mute') AK.mute = v === 'true'; else if (d.set === 'marker') AK.marker = v || null; else if (d.set === 'cam') AK.cam = v; else if (d.set === 'model') { AK.model = v; forgetGpuCrash(); }
@@ -242,4 +301,4 @@ document.addEventListener('click', (e) => {
 });
 if (!AK.ok18) stack = [{ s: 'gate' }];
 show(true);
-window.__ak = { AK, _test, MOVES, PROGRAMS, get screen() { return cur().s; } };
+window.__ak = { AK, _test, MOVES, PROGRAMS, get anims() { return anims; }, ready3d, get screen() { return cur().s; } };

@@ -54,7 +54,7 @@ const gpuCrashed = () => { try { return !!localStorage.getItem(GPU_MARK); } catc
 
 // pref: 'auto' | 'lite' | 'full'. Auto = full model on GPU, lite on CPU, and steps down by itself if too slow.
 export async function createTracker(numPoses = 3, onStatus = () => { }, pref = 'auto') {
-  onStatus('उस्ताद तैयार हो रहा है… (पहली बार 10–20 सेकंड)');
+  onStatus('कैमरा तैयार हो रहा है… (पहली बार 10–20 सेकंड)');
   const fileset = await FilesetResolver.forVisionTasks(base + 'wasm');
   let lm = null, lastErr, delegate = null, model = null;
   const plan = [];
@@ -65,7 +65,7 @@ export async function createTracker(numPoses = 3, onStatus = () => { }, pref = '
     if (d === 'GPU' && noGpu) continue;
     try {
       if (d === 'GPU') try { localStorage.setItem(GPU_MARK, '1'); } catch (e) { }
-      onStatus('उस्ताद तैयार हो रहा है… (पहली बार 10–20 सेकंड)');
+      onStatus('कैमरा तैयार हो रहा है… (पहली बार 10–20 सेकंड)');
       // GPU setup can hang on some phones: give it a time limit, then try the next option.
       lm = await Promise.race([PoseLandmarker.createFromOptions(fileset, OPTS(m, d, numPoses)),
         wait(d === 'GPU' ? 15000 : 40000).then(() => { throw new Error(d + ' AI load timeout'); })]);
