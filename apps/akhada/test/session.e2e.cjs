@@ -5,7 +5,7 @@ const root = path.resolve(process.argv[2]), shots = process.argv[3];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
 let fails = 0; const ok = (c, m) => { console.log(c ? '✓' : '✗ FAIL', m); if (!c) fails++; };
-const PARTS = process.argv[4] ? [process.argv[4]] : ['baithak', 'gada_360', 'timer', 'stop'];
+const PARTS = process.argv[4] ? [process.argv[4]] : ['baithak', 'gada_360', 'timer', 'stop', 'english'];
 const MOVE_PARTS = ['baithak', 'gada_360'];
 async function part(b, url, name) {
   const only = (id) => name === id;
@@ -13,6 +13,7 @@ async function part(b, url, name) {
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   if (!shots) await p.addInitScript(() => localStorage.setItem('akhada_settings', '{"quality":"low"}')); // plain graphics: much faster without a GPU
   if (!shots && MOVE_PARTS.includes(name)) await p.route('**/body3d.bin', r => r.fulfill({ status: 200, body: 'x' })); // the camera parts run without the 3D body (checks the 2D fallback, and is fast without a GPU); the others use it
+  await p.addInitScript((l) => { if (!localStorage.getItem('akhada_app')) localStorage.setItem('akhada_app', JSON.stringify({ lang: l })); }, name === 'english' ? 'en' : 'hi');
   await p.clock.install(); await p.goto(url); await p.clock.runFor(200);
   await p.click('[data-ok18]');
   // body(): what the camera would see – the person copies whatever move is on, standing still in menus and rests
@@ -73,6 +74,18 @@ async function part(b, url, name) {
   await tap(1140, 55); await p.clock.runFor(300); await shot('stop'); await tap(340, 440); await p.clock.runFor(1500);
   ok(await p.evaluate(() => __ak.AK.pain.length) === 1, 'pain is saved'); await tap(640, 610); await p.clock.runFor(200);
   await p.evaluate(() => document.querySelector('[data-tab=home]').click()); ok(/मूव हटे हुए हैं/.test(await p.textContent('#app')), 'home says which moves are removed');
+  }
+  // 4) English: no Hindi on any screen, on the workout canvas or in the voice; the choice survives a reload
+  if (only('english')) {
+    const HI = /[\u0900-\u097F]/, left = async (where) => { const t = await p.evaluate(() => { document.querySelectorAll('[data-lang]').forEach(b => { b.textContent = ''; }); return document.body.innerText + [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' '); }); ok(!HI.test(t), `English: ${where} ${(t.match(/.*[\u0900-\u097F].*/) || [''])[0]}`); };
+    await p.evaluate(() => { window.__txt = new Set(); for (const f of ['fillText', 'strokeText']) { const o = CanvasRenderingContext2D.prototype[f]; CanvasRenderingContext2D.prototype[f] = function (s, ...a) { __txt.add(String(s)); return o.call(this, s, ...a); }; } });
+    await left('home'); for (const t of ['prog', 'set', 'lib']) { await p.click(`[data-tab=${t}]`); await left(t); await shot('en-' + t); }
+    for (const s of ['desi', 'uttar', 'clubs', 'gada', 'mudgar', 'samtola', 'dakshin', 'modern', 'recovery']) { await p.click(`[data-sec=${s}]`); await left('library ' + s); const ids = await p.$$eval('[data-move]', e => e.map(x => x.dataset.move)); for (const id of ids) { await p.click(`[data-move="${id}"]`); await left(id); if (id === 'mudgar_single') await shot('en-move'); await p.click('[data-back]'); } }
+    await p.click('[data-tab=home]'); await p.click('[data-prog=gada]'); await left('programme'); await p.click('[data-start=gada]'); await left('start sheet'); await p.click('[data-go="0"]'); await p.clock.runFor(1500);
+    for (let i = 0; i < 9; i++) { await p.evaluate(() => __ak._test.run.game.key('ok')); await p.clock.runFor(700); } await shot('en-workout');
+    await p.evaluate(() => __back()); await p.clock.runFor(200); await p.evaluate(() => __back()); await p.evaluate(() => __ak._test.run.game.finish()); await p.clock.runFor(1500);
+    const c = await p.evaluate(() => [...__txt]); ok(c.length > 20 && !c.some(x => HI.test(x)), `English: workout (${c.length} lines) ${c.filter(x => HI.test(x)).slice(0, 3).join(' | ')}`);
+    await tap(640, 610); await p.clock.runFor(300); await left('progress after a workout'); await p.click('[data-tab=set]'); await p.click('[data-lang=hi]'); await p.waitForFunction(() => window.__ak && __ak.screen === 'set' && document.documentElement.lang === 'hi'); ok(HI.test(await p.textContent('#app')), 'back to Hindi, still on the settings page');
   }
   ok(!errs.length, name + ': no page errors ' + errs.slice(0, 3).join(' | '));
   await c.close();

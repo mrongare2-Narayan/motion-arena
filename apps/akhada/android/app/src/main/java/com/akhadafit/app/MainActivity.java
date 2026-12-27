@@ -42,7 +42,7 @@ import java.util.Map;
 
 /**
  * Shows the Akhada web app (packed in assets/www) in a WebView. Every request is answered from the app's own files;
- * the app has no internet permission. The bridge adds what a WebView cannot do: Hindi speech, landscape + screen on.
+ * the app has no internet permission. The bridge adds what a WebView cannot do: speech, landscape + screen on.
  */
 public class MainActivity extends Activity {
     private static final String TAG = "Akhada";
@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private TextToSpeech tts;
     private volatile boolean ttsReady;
+    private volatile String lang = "hi"; // language of the coach, set by the page
     private volatile boolean workout;
     private PermissionRequest waiting;
 
@@ -220,11 +221,11 @@ public class MainActivity extends Activity {
             @Override public void onError(String id) { spoken(id); }
             @Override public void onStop(String id, boolean interrupted) { spoken(id); }
         });
-        findHindi();
+        findVoice();
     }
 
-    private boolean findHindi() {
-        ttsReady = tts.setLanguage(new Locale("hi", "IN")) >= TextToSpeech.LANG_AVAILABLE;
+    private boolean findVoice() {
+        ttsReady = tts.setLanguage(new Locale(lang, "IN")) >= TextToSpeech.LANG_AVAILABLE || (lang.equals("en") && tts.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE);
         return ttsReady;
     }
 
@@ -234,6 +235,12 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public boolean canSpeak() { return ttsReady; }
+
+        @JavascriptInterface
+        public void setLanguage(String l) {
+            lang = "en".equals(l) ? "en" : "hi";
+            try { findVoice(); } catch (RuntimeException e) { Log.w(TAG, "voice not ready", e); }
+        }
 
         @JavascriptInterface
         public void speak(int id, String text, float rate, float pitch) {
@@ -262,7 +269,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
-        if (!ttsReady) try { findHindi(); } catch (RuntimeException e) { Log.w(TAG, "voice not ready", e); } // a Hindi voice may have been installed meanwhile
+        if (!ttsReady) try { findVoice(); } catch (RuntimeException e) { Log.w(TAG, "voice not ready", e); } // a voice may have been installed meanwhile
     }
 
     @Override

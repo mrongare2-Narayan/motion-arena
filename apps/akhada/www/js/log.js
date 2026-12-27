@@ -1,6 +1,7 @@
 // Akhada – the training log: how many kg were moved, how many rotations / reps, per day.
 // kg comes from the weight the user typed in (AK.kg, one piece). Reps come from the camera. Without the camera only the time is known,
 // so the count is worked out from the coach's speed and always marked as "about" (est: true).
+import { _t } from './i18n.js';
 import { MOVES } from './moves.js';
 import { AK, saveAK, today } from './plan.js';
 import { cycle3 } from './motion3.js';
@@ -43,7 +44,7 @@ export function byDay(sessions) { const m = new Map(); for (const s of sessions)
 // something done away from the app, typed in by hand
 export function addManual(id, reps, kg) {
   const mv = MOVES[id]; if (!mv || !(reps > 0)) return null;
-  const s = { d: today(), t: Date.now(), day: 'manual', name: 'खुद लिखा', mins: 0, manual: true, moves: { [id]: { sets: [{ reps: Math.round(reps), form: 1, target: 0, typed: true }] } }, kg: mv.eq !== 'none' ? { [mv.eq]: kg } : {}, stopped: false, lv: AK.level };
+  const s = { d: today(), t: Date.now(), day: 'manual', name: _t('खुद लिखा'), mins: 0, manual: true, moves: { [id]: { sets: [{ reps: Math.round(reps), form: 1, target: 0, typed: true }] } }, kg: mv.eq !== 'none' ? { [mv.eq]: kg } : {}, stopped: false, lv: AK.level };
   AK.sessions.push(s); saveAK(); return s;
 }
 export const num = (n) => (Math.round(n * 10) / 10).toLocaleString('en-IN');

@@ -2,6 +2,7 @@
 //   1 PICK (equipment picture + voice) → 2 SPACE CHECK → 3 CALIBRATE (body outline, live hints) → 4 DEMO (front + side)
 //   → 5 FOLLOW ME (ghost Ustad on your video, glowing arrows, steps light up green) → 6 PLAY (countdown, reps, sets, rest)
 // Runs inside train.js: { update, draw, key, over, scores, finish, drawSummary }.
+import { _t, isEn } from './i18n.js';
 import { W, H, S, clamp, txt, ptxt, rrect, sfx } from './engine.js';
 import { ready3d, drawMove3d, Heat, info3d } from './body3d.js';
 import { linesOf, totals, num, TIMER_SPEED, kgOf } from './log.js';
@@ -14,7 +15,7 @@ import { MarkerTracker, MARKER_COLORS } from './marker.js';
 import { bgAkhada, woodPanel, glowArrow, fixArrow, stars, starsOf, bubble, SAFFRON, GOOD, BAD, CREAM } from './theme.js';
 
 const BONES = [[11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [23, 24], [11, 23], [12, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
-const KQ = { good: ['शाबाश ✓', GOOD], ok: ['गिना ✓ (टिप)', '#ffe066'], partial: ['आधा ✗', '#ffb347'], bad: ['नहीं गिना ✗', BAD], unsafe: ['ख़तरा ⚠', '#ff2020'], fast: ['बहुत तेज़ ✗', BAD] };
+const KQ = { good: [_t('शाबाश ✓'), GOOD], ok: [_t('गिना ✓ (टिप)'), '#ffe066'], partial: [_t('आधा ✗'), '#ffb347'], bad: [_t('नहीं गिना ✗'), BAD], unsafe: [_t('ख़तरा ⚠'), '#ff2020'], fast: [_t('बहुत तेज़ ✗'), BAD] };
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const LIVE = { x: 16, y: 96, w: 830, h: 608 };
 const RP = { x: 860, y: 166, w: 404, h: 538 };
@@ -62,21 +63,21 @@ export function akhadaSession(ctx, plan, opt = {}) {
   function go(ph) {
     phase = ph; pt = 0; pickOK = 0; bothUpT = 0; G.freeCursor = ph !== 'play' && ph !== 'count' && ph !== 'rest';
     const m = idx >= 0 && idx < items.length ? mv() : null;
-    if (ph === 'space') voice.say('पहले जगह देखो। ढाई मीटर खाली जगह, पंखा बंद और पहुँच से दूर, आसपास कोई बच्चा या जानवर नहीं। ठीक है तो OK दबाओ या दोनों हाथ ऊपर करो।', 4, { gap: 0, ttl: 20 });
+    if (ph === 'space') voice.say(_t('पहले जगह देखो। ढाई मीटर खाली जगह, पंखा बंद और पहुँच से दूर, आसपास कोई बच्चा या जानवर नहीं। ठीक है तो OK दबाओ या दोनों हाथ ऊपर करो।'), 4, { gap: 0, ttl: 20 });
     if (ph === 'pick' && m) {
-      voice.say(m.pickHi || 'सामान तैयार करो', 4, { gap: 0, ttl: 15 });
-      if (m.eq !== 'none' && lastEq == null) voice.say('कंधे, कोहनी या कमर में तेज़ दर्द हो तो तुरंत रुक जाओ, लाल STOP दबाओ।', 4, { gap: 0, ttl: 20 });
-      else if (spaceOK && m.swing && lastEq && lastEq !== m.eq) voice.say('जगह अब भी खाली है ना? पंखा बंद?', 4, { gap: 0, ttl: 15 });
+      voice.say(m.pickHi || _t('सामान तैयार करो'), 4, { gap: 0, ttl: 15 });
+      if (m.eq !== 'none' && lastEq == null) voice.say(_t('कंधे, कोहनी या कमर में तेज़ दर्द हो तो तुरंत रुक जाओ, लाल STOP दबाओ।'), 4, { gap: 0, ttl: 20 });
+      else if (spaceOK && m.swing && lastEq && lastEq !== m.eq) voice.say(_t('जगह अब भी खाली है ना? पंखा बंद?'), 4, { gap: 0, ttl: 15 });
     }
-    if (ph === 'calib' && m) voice.say(m.standHi || 'कैमरे के सामने खड़े हो जाओ, पूरा शरीर दिखे।', 4, { gap: 0, ttl: 12 });
-    if (ph === 'demo' && m) { demoSaid = -1; voice.say(`अब ${m.hi}। ध्यान से देखो।`, 4, { gap: 0 }); }
-    if (ph === 'follow' && m) { followK = -1; cnt = new PhaseCounter(m.det); voice.say('अब मेरे साथ धीरे-धीरे करो। हरा होता जाएगा।', 4, { gap: 0 }); }
+    if (ph === 'calib' && m) voice.say(m.standHi || _t('कैमरे के सामने खड़े हो जाओ, पूरा शरीर दिखे।'), 4, { gap: 0, ttl: 12 });
+    if (ph === 'demo' && m) { demoSaid = -1; voice.say(_t`अब ${m.hi}। ध्यान से देखो।`, 4, { gap: 0 }); }
+    if (ph === 'follow' && m) { followK = -1; cnt = new PhaseCounter(m.det); voice.say(_t('अब मेरे साथ धीरे-धीरे करो। हरा होता जाएगा।'), 4, { gap: 0 }); }
     if (ph === 'count' && m) {
       const tg = it().target;
-      voice.say(isTimer(m) || isHold(m) ? `${m.hi}, ${tg >= 60 ? Math.round(tg / 60) + ' मिनट' : tg + ' सेकंड'}।` : `${m.hi}। सेट ${numHi(si + 1)}, ${numHi(tg)} बार।`, 3, { gap: 0 });
+      voice.say(isTimer(m) || isHold(m) ? _t`${m.hi}, ${tg >= 60 ? Math.round(tg / 60) + _t(' मिनट') : tg + _t(' सेकंड')}।` : _t`${m.hi}। सेट ${numHi(si + 1)}, ${numHi(tg)} बार।`, 3, { gap: 0 });
     }
     if (ph === 'play' && m) startSet();
-    if (ph === 'rest') { voice.say(lastSet && lastSet.form >= 0.8 ? 'शाबाश! आराम करो, पानी पी लो।' : 'सेट पूरा। आराम करो, साँस लो।', 2, { gap: 0 }); }
+    if (ph === 'rest') { voice.say(lastSet && lastSet.form >= 0.8 ? _t('शाबाश! आराम करो, पानी पी लो।') : _t('सेट पूरा। आराम करो, साँस लो।'), 2, { gap: 0 }); }
   }
   function startSet() {
     const m = mv(), t = it();
@@ -84,8 +85,8 @@ export function akhadaSession(ctx, plan, opt = {}) {
     if (cnt && cal.base) Object.assign(cnt.base, cal.base);
     coach = new SetCoach(voice, t.target, { tempo: m.tempo || 2.5, allowExtra: !t.light && !plan.easy && !m.slow });
     holdSaid = -1; timerCue = -1; active = 0; sfx('go');
-    voice.say('शुरू!', 3, { gap: 0, ttl: 1.5 });
-    if (m.altDir && t.dir) voice.say(t.dir > 0 && si % 2 === 0 || t.dir < 0 && si % 2 === 1 ? 'इस सेट में दाएँ कंधे से शुरू करो' : 'इस सेट में बाएँ कंधे से शुरू करो', 3, { gap: 0 });
+    voice.say(_t('शुरू!'), 3, { gap: 0, ttl: 1.5 });
+    if (m.altDir && t.dir) voice.say(t.dir > 0 && si % 2 === 0 || t.dir < 0 && si % 2 === 1 ? _t('इस सेट में दाएँ कंधे से शुरू करो') : _t('इस सेट में बाएँ कंधे से शुरू करो'), 3, { gap: 0 });
   }
   const setDir = () => { const t = it(); return (t.dir || 1) * (si % 2 === 0 ? 1 : -1); };
   function endSet(skipped) {
@@ -105,13 +106,13 @@ export function akhadaSession(ctx, plan, opt = {}) {
     G.over = true; G.stopped = !!stopped; phase = 'done'; rec.secs = total; rec.stopped = !!stopped;
     const did = Object.values(rec.moves).some(x => x.sets.some(q => q.att || q.hold >= 1 || q.timer));
     result = did ? saveSession(rec) : null;
-    voice.say(stopped ? 'ठीक है, आज यहीं रुकते हैं। आराम करो।' : 'आज की कसरत पूरी! जय बजरंगबली। शाबाश पहलवान!', 3, { gap: 0 });
+    voice.say(stopped ? _t('ठीक है, आज यहीं रुकते हैं। आराम करो।') : _t('आज की कसरत पूरी! जय बजरंगबली। शाबाश पहलवान!'), 3, { gap: 0 });
     sfx('win');
   }
   G.hush = () => voice.stop();
   G.reps = () => (cnt ? cnt.reps : 0);
   G.finish = () => { if (phase === 'play' && pt > 3) endSet(); finish(true); };
-  G.stop = () => { voice.stop(); voice.say('रुक गए। दर्द है तो बताओ।', 5, { gap: 0 }); stopPick = null; go('stop'); };
+  G.stop = () => { voice.stop(); voice.say(_t('रुक गए। दर्द है तो बताओ।'), 5, { gap: 0 }); stopPick = null; go('stop'); };
   G.key = (a) => {
     if (G.over) return false;
     if (phase === 'stop') { if (a === 'ok' || a === 'right') { finish(true); } return true; }
@@ -136,27 +137,27 @@ export function akhadaSession(ctx, plan, opt = {}) {
   // ---------------- per-frame logic ----------------
   function calibrate(dt) {
     const m = mv(), hints = [];
-    if (!p.present || !p.f) { hints.push('कैमरे के सामने आओ, पूरा शरीर दिखे'); cal.okT = 0; cal.hints = hints; return; }
+    if (!p.present || !p.f) { hints.push(_t('कैमरे के सामने आओ, पूरा शरीर दिखे')); cal.okT = 0; cal.hints = hints; return; }
     const lm = p.lm, f = p.f, T = f.T, v = (k) => lm[k].v;
     const ankY = Math.max(lm[27].y, lm[28].y), topY = lm[0].y - 0.55 * T, height = (ankY - topY) / H;
-    if (v(27) < 0.5 || v(28) < 0.5 || ankY > H * 0.98) hints.push('थोड़ा पीछे जाओ – पैर नहीं दिख रहे');
-    else if (topY < H * 0.02 || (m.swing && lm[0].y - 1.0 * T < 0)) hints.push('थोड़ा पीछे जाओ – सिर के ऊपर जगह चाहिए');
-    else if (height > 0.95) hints.push('थोड़ा पीछे जाओ');
-    else if (height < 0.48) hints.push('थोड़ा आगे आओ');
-    if (v(0) < 0.5) hints.push('चेहरा कैमरे की तरफ़ रखो');
-    if (v(15) < 0.5 || v(16) < 0.5) hints.push('दोनों हाथ दिखाओ');
-    const cx = f.hm.x / W; if (cx < 0.25) hints.push('थोड़ा दाएँ आओ – बीच में'); else if (cx > 0.75) hints.push('थोड़ा बाएँ आओ – बीच में');
-    if (camOK() && luma < 55) hints.push('रोशनी कम है – लाइट जलाओ');
+    if (v(27) < 0.5 || v(28) < 0.5 || ankY > H * 0.98) hints.push(_t('थोड़ा पीछे जाओ – पैर नहीं दिख रहे'));
+    else if (topY < H * 0.02 || (m.swing && lm[0].y - 1.0 * T < 0)) hints.push(_t('थोड़ा पीछे जाओ – सिर के ऊपर जगह चाहिए'));
+    else if (height > 0.95) hints.push(_t('थोड़ा पीछे जाओ'));
+    else if (height < 0.48) hints.push(_t('थोड़ा आगे आओ'));
+    if (v(0) < 0.5) hints.push(_t('चेहरा कैमरे की तरफ़ रखो'));
+    if (v(15) < 0.5 || v(16) < 0.5) hints.push(_t('दोनों हाथ दिखाओ'));
+    const cx = f.hm.x / W; if (cx < 0.25) hints.push(_t('थोड़ा दाएँ आओ – बीच में')); else if (cx > 0.75) hints.push(_t('थोड़ा बाएँ आओ – बीच में'));
+    if (camOK() && luma < 55) hints.push(_t('रोशनी कम है – लाइट जलाओ'));
     const mm = akFeats(p);
-    if (m.view === 'side' && mm.view !== 'side') hints.push('कैमरे की तरफ़ साइड से खड़े हो');
-    if (m.view === 'front' && mm.view !== 'front') hints.push('कैमरे की तरफ़ मुँह करके खड़े हो');
+    if (m.view === 'side' && mm.view !== 'side') hints.push(_t('कैमरे की तरफ़ साइड से खड़े हो'));
+    if (m.view === 'front' && mm.view !== 'front') hints.push(_t('कैमरे की तरफ़ मुँह करके खड़े हो'));
     const conf = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].reduce((a, k) => a + v(k), 0) / 13;
-    if (conf < 0.6 && !hints.length) hints.push('कैमरा साफ़ नहीं देख पा रहा – रोशनी या दूरी ठीक करो');
+    if (conf < 0.6 && !hints.length) hints.push(_t('कैमरा साफ़ नहीं देख पा रहा – रोशनी या दूरी ठीक करो'));
     cal.hints = hints; cal.conf = conf;
     if (hints.length) { cal.okT = 0; voice.say(hints[0], 4, { key: 'cal', gap: 3.5 }); return; }
     cal.okT += dt;
     cal.base = { thV: mm.thighV, shY: f.sm.y / T };
-    if (cal.okT > 1.3) { sfx('good'); voice.say('बढ़िया, एकदम सही जगह!', 3, { gap: 0 }); go(afterCal()); }
+    if (cal.okT > 1.3) { sfx('good'); voice.say(_t('बढ़िया, एकदम सही जगह!'), 3, { gap: 0 }); go(afterCal()); }
   }
   function sampleLuma() {
     if (!ctx.video || ctx.video.readyState < 2) return;
@@ -183,8 +184,8 @@ export function akhadaSession(ctx, plan, opt = {}) {
     let why = '';
     if (needBody && !p.present) why = 'body';
     else if (m && m.swing && (phase === 'play' || phase === 'follow') && others > 0) why = 'others';
-    if (why) { pauseT += dt; if (pauseT > 0.4 && paused !== why) { paused = why; voice.say(why === 'others' ? 'रुको! कोई पास आ गया है। स्विंग बंद करो।' : 'कैमरे के सामने आओ। गिनती रुकी है।', why === 'others' ? 5 : 4, { gap: 0 }); } }
-    else { pauseT = 0; if (paused) { paused = ''; voice.say('चलो, फिर से शुरू।', 3, { gap: 0 }); } }
+    if (why) { pauseT += dt; if (pauseT > 0.4 && paused !== why) { paused = why; voice.say(why === 'others' ? _t('रुको! कोई पास आ गया है। स्विंग बंद करो।') : _t('कैमरे के सामने आओ। गिनती रुकी है।'), why === 'others' ? 5 : 4, { gap: 0 }); } }
+    else { pauseT = 0; if (paused) { paused = ''; voice.say(_t('चलो, फिर से शुरू।'), 3, { gap: 0 }); } }
     if (paused) return;
     pt += dt;
     switch (phase) {
@@ -208,11 +209,11 @@ export function akhadaSession(ctx, plan, opt = {}) {
         cnt.update(p, dt, marker ? { mk: marker.pts } : undefined);
         const ev = cnt.events.splice(0);
         for (const e of ev) {
-          if (e.type === 'phase') { sfx('coin'); const st = m.steps && m.steps[e.k]; if (st) voice.say(`हाँ! ${st.hi}`, 2, { gap: 0, ttl: 2 }); }
-          if (e.type === 'rep' && (e.q === 'good' || e.q === 'ok')) { sfx('good'); voice.say('बिल्कुल सही! अब गिनती शुरू।', 3, { gap: 0 }); seenDemo.add(m.id + ':f'); go('count'); return; }
-          if (e.type === 'rep') voice.say(e.hi || 'फिर से, धीरे', 3, { gap: 2 });
+          if (e.type === 'phase') { sfx('coin'); const st = m.steps && m.steps[e.k]; if (st) voice.say(_t`हाँ! ${st.hi}`, 2, { gap: 0, ttl: 2 }); }
+          if (e.type === 'rep' && (e.q === 'good' || e.q === 'ok')) { sfx('good'); voice.say(_t('बिल्कुल सही! अब गिनती शुरू।'), 3, { gap: 0 }); seenDemo.add(m.id + ':f'); go('count'); return; }
+          if (e.type === 'rep') voice.say(e.hi || _t('फिर से, धीरे'), 3, { gap: 2 });
           if (e.type === 'hint' && e.pri >= 4) voice.say(e.hi, 4, { key: 'fh' + e.id, gap: 4 });
-          if (e.type === 'holdOn') { sfx('good'); voice.say('बिल्कुल सही! अब टाइमर शुरू।', 3, { gap: 0 }); seenDemo.add(m.id + ':f'); go('count'); return; }
+          if (e.type === 'holdOn') { sfx('good'); voice.say(_t('बिल्कुल सही! अब टाइमर शुरू।'), 3, { gap: 0 }); seenDemo.add(m.id + ':f'); go('count'); return; }
         }
         if (pt > 30) { seenDemo.add(m.id + ':f'); go('count'); }
         break;
@@ -221,7 +222,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
       case 'play': playStep(dt, m); break;
       case 'rest': {
         const t = it(), left = t.rest - pt;
-        if (Math.abs(left - 5) < dt) voice.say(si < t.sets ? 'तैयार हो जाओ।' : 'अगली कसरत की तैयारी।', 2, { gap: 0 });
+        if (Math.abs(left - 5) < dt) voice.say(si < t.sets ? _t('तैयार हो जाओ।') : _t('अगली कसरत की तैयारी।'), 2, { gap: 0 });
         if (left < 3.5 && Math.ceil(left) !== Math.ceil(left + dt)) sfx('tick');
         if (pt >= t.rest) { if (si < t.sets) go('count'); else next(); }
         break;
@@ -243,7 +244,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
       const fr = frameSet(m, hasView(m, m.view) ? m.view : 'front'), k = poseAt(fr, pt, 0.8, m.view).k, sk = stepIndexOfFrame(m, k);
       if (sk !== timerCue && m.steps && m.steps[sk] && pt > 1.5) { timerCue = sk; voice.say(m.steps[sk].hi, 2, { key: 'tc' + sk, gap: Math.max(5, cycleSecs(fr, 0.8) * 1.5), ttl: 2.5 }); }
       const left = t.target - pt;
-      if (Math.abs(left - 10) < dt && t.target > 20) voice.say('बस दस सेकंड', 2, { gap: 0 });
+      if (Math.abs(left - 10) < dt && t.target > 20) voice.say(_t('बस दस सेकंड'), 2, { gap: 0 });
       if (left <= 0) { sfx('good'); endSet(); }
       return;
     }
@@ -257,26 +258,26 @@ export function akhadaSession(ctx, plan, opt = {}) {
           const w = p.lm[e.side === 'l' ? 15 : e.side === 'r' ? 16 : 0], q = mapPt(w);
           ctx.fx.burst(q.x, q.y, e.q === 'good' ? SAFFRON : '#ffe066', 22, 420); ctx.fx.text(`+${e.pts}`, q.x, q.y - 40, e.q === 'good' ? GOOD : '#ffe066', 36);
           if (cnt.st.combo >= 3 && cnt.st.combo % 3 === 0) ctx.fx.text(`🔥 COMBO ×${cnt.st.combo}`, LIVE.x + LIVE.w / 2, LIVE.y + 90, '#ffd23f', 40);
-          if (m.altDir && e.dir && e.dir !== setDir()) voice.say('इस सेट में दूसरी दिशा से', 2, { key: 'dir', gap: 8 });
+          if (m.altDir && e.dir && e.dir !== setDir()) voice.say(_t('इस सेट में दूसरी दिशा से'), 2, { key: 'dir', gap: 8 });
         } else sfx('bad');
         coach.onRep(e, cnt.reps);
       } else if (e.type === 'hint') {
         if (e.pri >= 5) voice.say(e.hi, 5, { key: 'h' + e.id, gap: 3 });
         else if (e.pri >= 4) voice.say(e.hi, 4, { key: 'h' + e.id, gap: 5 });
         else if (e.pri >= 2 && e.fault) voice.say(e.hi, 3, { key: 'f' + e.id, gap: 6, ttl: 2 });
-      } else if (e.type === 'holdOff') voice.say(m.det.into ? m.det.into.hi : 'पोज़ में वापस आओ', 3, { key: 'holdoff', gap: 3 });
+      } else if (e.type === 'holdOff') voice.say(m.det.into ? m.det.into.hi : _t('पोज़ में वापस आओ'), 3, { key: 'holdoff', gap: 3 });
     }
     const inPos = p.present && !cnt.gateMsg && !cnt.lowConf;
     if (isHold(m)) {
       const left = Math.ceil(t.target - cnt.st.hold);
-      if (cnt.holding && left !== holdSaid && (left === 10 || left <= 3) && left > 0) { holdSaid = left; voice.say(left === 10 ? 'बस दस सेकंड, रुके रहो!' : numHi(left), 2, { gap: 0, ttl: 1 }); }
-      if (cnt.st.hold >= t.target) { sfx('good'); voice.say('शाबाश! पूरा हुआ।', 2, { gap: 0 }); endSet(); return; }
+      if (cnt.holding && left !== holdSaid && (left === 10 || left <= 3) && left > 0) { holdSaid = left; voice.say(left === 10 ? _t('बस दस सेकंड, रुके रहो!') : numHi(left), 2, { gap: 0, ttl: 1 }); }
+      if (cnt.st.hold >= t.target) { sfx('good'); voice.say(_t('शाबाश! पूरा हुआ।'), 2, { gap: 0 }); endSet(); return; }
       if (pt > t.target * 3 + 30) endSet();
       return;
     }
     coach.tick(dt, cnt.reps, inPos);
     if (coach.finished()) { endSet(); return; }
-    if (pt > t.target * (m.tempo || 2.5) * 4 + 40) { voice.say('ठीक है, इस सेट को यहीं रोकते हैं।', 3, { gap: 0 }); endSet(); }
+    if (pt > t.target * (m.tempo || 2.5) * 4 + 40) { voice.say(_t('ठीक है, इस सेट को यहीं रोकते हैं।'), 3, { gap: 0 }); endSet(); }
   }
 
   // ---------------- drawing ----------------
@@ -296,8 +297,8 @@ export function akhadaSession(ctx, plan, opt = {}) {
     // top bar
     g.fillStyle = 'rgba(20,6,2,0.75)'; rrect(g, 236, 22, W - 236 - 300, 66, 14); g.fill();
     txt(g, `${m.icon || '🔥'} ${m.hi}`, 260, 46, 26, CREAM, 'left');
-    const sub = phase === 'rest' ? 'आराम' : isTimer(m) ? (m.offCam ? 'बिना कैमरा' : 'टाइमर से') : `सेट ${Math.min(si + 1, it().sets)}/${it().sets}  •  ${it().target} ${isHold(m) ? 'सेकंड' : 'बार'}${it().light ? '  •  हल्का' : ''}`;
-    ptxt(g, sub + `   •   कसरत ${idx + 1}/${items.length}   •   ${fmt(total)}`, 260, 74, 17, SAFFRON, 'left', '700');
+    const sub = phase === 'rest' ? _t('आराम') : isTimer(m) ? (m.offCam ? _t('बिना कैमरा') : _t('टाइमर से')) : _t`सेट ${Math.min(si + 1, it().sets)}/${it().sets}  •  ${it().target} ${isHold(m) ? _t('सेकंड') : _t('बार')}${it().light ? _t('  •  हल्का') : ''}`;
+    ptxt(g, sub + _t`   •   कसरत ${idx + 1}/${items.length}   •   ${fmt(total)}`, 260, 74, 17, SAFFRON, 'left', '700');
     switch (phase) {
       case 'space': drawSpace(g, m); break;
       case 'pick': drawPick(g, m); break;
@@ -311,32 +312,32 @@ export function akhadaSession(ctx, plan, opt = {}) {
     }
     if (paused) {
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(LIVE.x, LIVE.y + LIVE.h / 2 - 70, LIVE.w, 140);
-      txt(g, paused === 'others' ? '⚠ रुको! कोई पास आ गया है' : '⏸ कैमरे के सामने आओ', LIVE.x + LIVE.w / 2, LIVE.y + LIVE.h / 2 - 14, 34, paused === 'others' ? '#ff6b5b' : '#ffe066');
-      ptxt(g, paused === 'others' ? 'स्विंग बंद करो। बच्चे / जानवर दूर हों तब शुरू करो।' : 'टाइमर और गिनती रुकी हुई है', LIVE.x + LIVE.w / 2, LIVE.y + LIVE.h / 2 + 30, 20, '#fff', 'center', '700');
+      txt(g, paused === 'others' ? _t('⚠ रुको! कोई पास आ गया है') : _t('⏸ कैमरे के सामने आओ'), LIVE.x + LIVE.w / 2, LIVE.y + LIVE.h / 2 - 14, 34, paused === 'others' ? '#ff6b5b' : '#ffe066');
+      ptxt(g, paused === 'others' ? _t('स्विंग बंद करो। बच्चे / जानवर दूर हों तब शुरू करो।') : _t('टाइमर और गिनती रुकी हुई है'), LIVE.x + LIVE.w / 2, LIVE.y + LIVE.h / 2 + 30, 20, '#fff', 'center', '700');
     }
     drawTopButtons(g);
   };
   function drawTopButtons(g) {
     const ui = ctx.ui;
     if (ui.btn('akmute', 126, 12, 96, 62, { label: voice.muted ? '🔇' : '🔊', size: 28, r: 16, dwell: 1.5, bg: 'rgba(0,0,0,0.4)', bg2: 'rgba(0,0,0,0.4)' })) voice.toggleMute();
-    if (phase !== 'stop' && ui.btn('akstop', W - 290, 10, 276, 92, { label: '■ STOP • रुको', size: 30, r: 18, dwell: 1.2, solid: '#c0201a', color: '#ff3b30' })) G.stop();
-    if (phase !== 'stop' && ui.btn('akskip', W - 290, 110, 276, 48, { label: phase === 'play' ? 'सेट खत्म ▸' : phase === 'rest' ? 'आगे ▸' : 'छोड़ो / आगे ▸', size: 19, r: 14, dwell: 1.6, bg: 'rgba(0,0,0,0.45)', bg2: 'rgba(0,0,0,0.45)' })) G.key('right');
+    if (phase !== 'stop' && ui.btn('akstop', W - 290, 10, 276, 92, { label: _t('■ STOP • रुको'), size: 30, r: 18, dwell: 1.2, solid: '#c0201a', color: '#ff3b30' })) G.stop();
+    if (phase !== 'stop' && ui.btn('akskip', W - 290, 110, 276, 48, { label: phase === 'play' ? _t('सेट खत्म ▸') : phase === 'rest' ? _t('आगे ▸') : _t('छोड़ो / आगे ▸'), size: 19, r: 14, dwell: 1.6, bg: 'rgba(0,0,0,0.45)', bg2: 'rgba(0,0,0,0.45)' })) G.key('right');
   }
   function okButton(g, label, x = W / 2 - 170, y = 610) {
     if (ctx.ui.btn('akok', x, y, 340, 80, { label, size: 26, r: 20, solid: '#2f8f3a', color: GOOD, dwell: 1.4 })) G.key('ok');
   }
   // ---- 2. space check
   function drawSpace(g) {
-    woodPanel(g, 120, 170, W - 240, 420, { title: 'जगह की जाँच • SPACE CHECK' });
-    const rows = [['📏', '2.5 मीटर खाली जगह चारों तरफ़', 'Clear 2.5 m around you'], ['🌀', 'पंखा बंद, और हाथ/गदा की पहुँच से दूर', 'Ceiling fan OFF and out of reach'], ['🧒', 'आसपास कोई बच्चा या जानवर नहीं', 'No kids or pets nearby'], ['👟', 'फ़र्श सूखा, फिसलन नहीं', 'Dry floor, nothing to trip on']];
-    rows.forEach(([ic, hi, en], i) => { const y = 230 + i * 80; txt(g, ic, 200, y + 14, 40); ptxt(g, hi, 250, y + 4, 28, CREAM, 'left', '800'); ptxt(g, en, 250, y + 34, 17, '#d9b48a', 'left', '600'); });
-    okButton(g, '✓ सब ठीक है • OK');
-    ptxt(g, 'या दोनों हाथ सिर के ऊपर 2 सेकंड', W / 2, 708, 16, '#ffd9a8', 'center', '700');
+    woodPanel(g, 120, 170, W - 240, 420, { title: _t('जगह की जाँच • SPACE CHECK') });
+    const rows = [['📏', _t('2.5 मीटर खाली जगह चारों तरफ़'), 'Clear 2.5 m around you'], ['🌀', _t('पंखा बंद, और हाथ/गदा की पहुँच से दूर'), 'Ceiling fan OFF and out of reach'], ['🧒', _t('आसपास कोई बच्चा या जानवर नहीं'), 'No kids or pets nearby'], ['👟', _t('फ़र्श सूखा, फिसलन नहीं'), 'Dry floor, nothing to trip on']];
+    rows.forEach(([ic, hi, en], i) => { const y = 230 + i * 80; txt(g, ic, 200, y + 14, 40); ptxt(g, hi, 250, y + 4, 28, CREAM, 'left', '800'); if (!isEn) ptxt(g, en, 250, y + 34, 17, '#d9b48a', 'left', '600'); });
+    okButton(g, _t('✓ सब ठीक है • OK'));
+    ptxt(g, _t('या दोनों हाथ सिर के ऊपर 2 सेकंड'), W / 2, 708, 16, '#ffd9a8', 'center', '700');
     if (bothUpT > 0) { g.strokeStyle = GOOD; g.lineWidth = 10; g.beginPath(); g.arc(W / 2 + 230, 650, 28, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(bothUpT / 1.5, 0, 1)); g.stroke(); }
   }
   // ---- 1. pick
   function drawPick(g, m) {
-    woodPanel(g, 60, 110, 760, 590, { title: 'उठाओ • PICK UP' });
+    woodPanel(g, 60, 110, 760, 590, { title: _t('उठाओ • PICK UP') });
     const E = EQUIP[m.eq] || EQUIP.none;
     // big picture of the equipment
     g.save();
@@ -345,14 +346,14 @@ export function akhadaSession(ctx, plan, opt = {}) {
     else txt(g, '🙌', 440, 330, 160);
     g.restore();
     txt(g, E.hi, 440, 540, 44, CREAM);
-    ptxt(g, m.eq === 'none' ? E.name : `${E.name}${m.eq === 'mudgar' ? (m.pair ? ' • जोड़ी' : ' • एक') : ''}${kgOf(m.eq) ? `  •  ${num(kgOf(m.eq))} kg` : ''}  •  उतना ही वज़न जो आराम से संभले`, 440, 585, 22, SAFFRON, 'center', '800');
+    ptxt(g, m.eq === 'none' ? (isEn ? '' : E.name) : _t`${isEn ? '' : E.name}${m.eq === 'mudgar' ? (m.pair ? _t(' • जोड़ी') : _t(' • एक')) : ''}${kgOf(m.eq) ? `  •  ${num(kgOf(m.eq))} kg` : ''}  •  उतना ही वज़न जो आराम से संभले`, 440, 585, 22, SAFFRON, 'center', '800');
     // Ustad holding it, in the start position
     const fr = frameSet(m, m.view), J = solve(fr[0], m.view);
     woodPanel(g, 840, 166, 424, 534, { fill: 'rgba(60,20,8,0.6)' });
     if (!man(g, 'pick', m, 0.01, 850, 316, 404, 376, { still: true })) drawGuru(g, J, 1052, 600, 84, { equip: m.eq });
-    bubble(g, 860, 180, 384, m.pickHi || 'सामान तैयार करो', 'शुरुआती पोज़ में खड़े हो जाओ = तैयार');
+    bubble(g, 860, 180, 384, m.pickHi || _t('सामान तैयार करो'), _t('शुरुआती पोज़ में खड़े हो जाओ = तैयार'));
     if (pickOK > 0) { g.strokeStyle = GOOD; g.lineWidth = 12; g.beginPath(); g.arc(1052, 650, 26, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(pickOK / 1.5, 0, 1)); g.stroke(); }
-    okButton(g, '✓ उठा लिया • OK', 270, 560 + 60);
+    okButton(g, _t('✓ उठा लिया • OK'), 270, 560 + 60);
   }
   // ---- 3. calibrate
   function drawCalib(g, m) {
@@ -363,13 +364,13 @@ export function akhadaSession(ctx, plan, opt = {}) {
     const ok = cal.hints.length === 0 && p.present;
     drawGuru(g, J, cx, foot, s, { ghost: true, color: ok ? GOOD : '#ffffff', alpha: ok ? 0.45 : 0.28 });
     if (p.present) drawSkeleton(g, null);
-    woodPanel(g, RP.x, RP.y, RP.w, RP.h, { title: 'कैलिब्रेशन • CALIBRATE' });
+    woodPanel(g, RP.x, RP.y, RP.w, RP.h, { title: _t('कैलिब्रेशन • CALIBRATE') });
     ptxt(g, m.standHi || '', RP.x + 18, RP.y + 56, 17, CREAM, 'left', '700');
-    const checks = [['सिर दिखे', p.present && p.lm[0].v > 0.5], ['दोनों हाथ दिखें', p.present && p.lm[15].v > 0.5 && p.lm[16].v > 0.5], ['दोनों पैर दिखें', p.present && p.lm[27].v > 0.5 && p.lm[28].v > 0.5], ['सही दूरी', p.present && !cal.hints.some(h => /पीछे|आगे/.test(h))], ['रोशनी', !camOK() || luma >= 55], [m.view === 'side' ? 'साइड से खड़े' : 'सामने मुँह', p.present && !cal.hints.some(h => /साइड|मुँह/.test(h))]];
+    const checks = [[_t('सिर दिखे'), p.present && p.lm[0].v > 0.5], [_t('दोनों हाथ दिखें'), p.present && p.lm[15].v > 0.5 && p.lm[16].v > 0.5], [_t('दोनों पैर दिखें'), p.present && p.lm[27].v > 0.5 && p.lm[28].v > 0.5], [_t('सही दूरी'), p.present && !cal.hints.some(h => /पीछे|आगे|back|closer/i.test(h))], [_t('रोशनी'), !camOK() || luma >= 55], [m.view === 'side' ? _t('साइड से खड़े') : _t('सामने मुँह'), p.present && !cal.hints.some(h => /साइड|मुँह|sideways|face the/i.test(h))]];
     checks.forEach(([l, okk], i) => { const y = RP.y + 110 + i * 50; txt(g, okk ? '✅' : '⬜', RP.x + 36, y, 26); ptxt(g, l, RP.x + 64, y, 22, okk ? GOOD : '#ffd9c0', 'left', '800'); });
     const hint = cal.hints[0];
     if (hint) { g.fillStyle = 'rgba(200,60,20,0.9)'; rrect(g, RP.x + 14, RP.y + 420, RP.w - 28, 80, 14); g.fill(); ptxt(g, '👉 ' + hint, RP.x + 28, RP.y + 460, hint.length > 26 ? 18 : 22, '#fff', 'left', '800'); }
-    else { g.fillStyle = 'rgba(30,140,60,0.9)'; rrect(g, RP.x + 14, RP.y + 420, RP.w - 28, 80, 14); g.fill(); ptxt(g, '✓ रुके रहो…', RP.x + 28, RP.y + 460, 24, '#fff', 'left', '800'); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(RP.x + RP.w - 60, RP.y + 460, 24, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(cal.okT / 1.3, 0, 1)); g.stroke(); }
+    else { g.fillStyle = 'rgba(30,140,60,0.9)'; rrect(g, RP.x + 14, RP.y + 420, RP.w - 28, 80, 14); g.fill(); ptxt(g, _t('✓ रुके रहो…'), RP.x + 28, RP.y + 460, 24, '#fff', 'left', '800'); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(RP.x + RP.w - 60, RP.y + 460, 24, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(cal.okT / 1.3, 0, 1)); g.stroke(); }
       }
   // ---- 4. demo: front + side, slow, equipment in hand
   function drawDemoPhase(g, m) {
@@ -377,7 +378,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
     const pw = views.length > 1 ? 600 : 860, x0 = views.length > 1 ? 30 : 210;
     views.forEach((v, i) => {
       const x = x0 + i * (pw + 20);
-      woodPanel(g, x, 166, pw, 420, { title: d3 ? (i ? 'दूसरी तरफ़ से • OTHER SIDE' : 'ऐसे करो • WATCH') : v === 'front' ? 'सामने से • FRONT' : 'साइड से • SIDE' });
+      woodPanel(g, x, 166, pw, 420, { title: d3 ? (i ? _t('दूसरी तरफ़ से • OTHER SIDE') : _t('ऐसे करो • WATCH')) : v === 'front' ? _t('सामने से • FRONT') : _t('साइड से • SIDE') });
       if (d3) { const base = info3d.yaw(m.id); S3 = man(g, 'demo' + i, m, pt * 0.7, x + 8, 200, pw - 16, 380, { yaw: i ? base + (Math.abs(base) > 45 ? -90 : 150) : base }) || S3; return; }
       const fr = frameSet(m, v), P = poseAt(fr, pt, 0.6, v), J = solve(P.pose, v);
       const sc = 80, cx = x + pw / 2, foot = 560;
@@ -389,7 +390,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
     // step captions
     const fr = frameSet(m, m.view), k = poseAt(fr, pt, 0.6, m.view).k, cur = S3 ? S3.step : stepIndexOfFrame(m, k);
     drawSteps(g, m, cur, -1, 600);
-    ptxt(g, `साँस: ${m.breath || ''}`, W / 2, 698, 17, '#ffd9a8', 'center', '700');
+    ptxt(g, _t`साँस: ${m.breath || ''}`, W / 2, 698, 17, '#ffd9a8', 'center', '700');
   }
   function drawPath(g, m, v, cx, foot, sc) {
     const fr = frameSet(m, v), cyc = cycleSecs(fr), N = 48, pts = { l: [], r: [], c: [] };
@@ -412,7 +413,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
       rrect(g, x, y, w, 70, 14); g.fill();
       if (now && S.hiQ) { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; rrect(g, x, y, w, 70, 14); g.stroke(); }
       ptxt(g, `${done ? '✓' : i + 1}`, x + 18, y + 35, 26, '#fff', 'center', '800');
-      if (w > 250) { fitText(g, s.hi, x + 38, y + 26, 22, w - 48); ptxt(g, s.en, x + 38, y + 52, 13, '#ffe9cc', 'left', '600'); }
+      if (w > 250 && !(s.en === s.hi && s.hi.length > 26)) { fitText(g, s.hi, x + 38, y + 26, 22, w - 48); if (s.en !== s.hi) ptxt(g, s.en, x + 38, y + 52, 13, '#ffe9cc', 'left', '600'); }
       else { // four steps next to the camera picture: two short lines instead of tiny text
         const ws = s.hi.split(' '); let n = 1; while (n < ws.length && ws.slice(0, n).join(' ').length < s.hi.length / 2) n++;
         fitText(g, ws.slice(0, n).join(' '), x + 34, y + 22, 20, w - 42); fitText(g, ws.slice(n).join(' '), x + 34, y + 50, 20, w - 42);
@@ -516,7 +517,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
     }
     g.restore();
     // low confidence banner – honest instead of wrong feedback
-    if (cnt && cnt.lowConf) { g.fillStyle = 'rgba(120,60,0,0.9)'; rrect(g, R.x + 20, R.y + 16, R.w - 40, 46, 12); g.fill(); ptxt(g, '⚠ कैमरा साफ़ नहीं देख पा रहा – फ़ॉर्म फ़ीडबैक बंद। रोशनी बढ़ाओ / थोड़ा पीछे जाओ।', R.x + R.w / 2, R.y + 39, 17, '#fff', 'center', '800'); }
+    if (cnt && cnt.lowConf) { g.fillStyle = 'rgba(120,60,0,0.9)'; rrect(g, R.x + 20, R.y + 16, R.w - 40, 46, 12); g.fill(); ptxt(g, _t('⚠ कैमरा साफ़ नहीं देख पा रहा – फ़ॉर्म फ़ीडबैक बंद। रोशनी बढ़ाओ / थोड़ा पीछे जाओ।'), R.x + R.w / 2, R.y + 39, 17, '#fff', 'center', '800'); }
     else if (cnt && cnt.gateMsg) { g.fillStyle = 'rgba(150,40,10,0.9)'; rrect(g, R.x + 20, R.y + 16, R.w - 40, 46, 12); g.fill(); ptxt(g, '👉 ' + cnt.gateMsg.hi, R.x + R.w / 2, R.y + 39, 20, '#fff', 'center', '800'); }
     // step chips
     if (!isTimer(m) && m.steps && cnt) {
@@ -525,40 +526,40 @@ export function akhadaSession(ctx, plan, opt = {}) {
     } else if (isTimer(m) && m.steps) {
       const fr = frameSet(m, hasView(m, view) ? view : 'front'), kk = poseAt(fr, pt, 0.8, view).k; drawSteps(g, m, ready3d() ? info3d.pose(m.id, pt * TIMER_SPEED).step : stepIndexOfFrame(m, kk), -1, LIVE.y + LIVE.h - 84, { x: LIVE.x + 8, w: LIVE.w - 16 });
     }
-    if (follow) { g.fillStyle = 'rgba(0,0,0,0.6)'; rrect(g, R.x + 20, R.y + 16, 420, 44, 12); g.fill(); ptxt(g, '👻 FOLLOW ME – पारदर्शी आदमी के साथ करो', R.x + 34, R.y + 38, 18, '#ffe2b0', 'left', '800'); }
+    if (follow) { g.fillStyle = 'rgba(0,0,0,0.6)'; rrect(g, R.x + 20, R.y + 16, 420, 44, 12); g.fill(); ptxt(g, _t('👻 FOLLOW ME – पारदर्शी आदमी के साथ करो'), R.x + 34, R.y + 38, 18, '#ffe2b0', 'left', '800'); }
   }
   function drawRight(g, m) {
     woodPanel(g, RP.x, RP.y, RP.w, RP.h, { fill: 'rgba(50,16,6,0.78)' });
     // the Ustad, small, doing the move
     const fr = frameSet(m, m.view), J = solve(poseAt(fr, clock, 0.9, m.view).pose, m.view);
     const man3 = isTimer(m) ? ready3d() : man(g, 'small', m, clock * 0.8, RP.x + 2, RP.y + 14, 190, 290); if (!man3) drawGuru(g, J, RP.x + 90, RP.y + 250, 52, { equip: m.eq });
-    const said = line.text && clock - line.t < 4 ? line.text : (cnt && cnt.liveFault() ? cnt.liveFault().hi : isTimer(m) ? 'मेरे साथ करो' : phase === 'count' ? 'तैयार?' : 'चलो, शुरू!');
+    const said = line.text && clock - line.t < 4 ? line.text : (cnt && cnt.liveFault() ? cnt.liveFault().hi : isTimer(m) ? _t('मेरे साथ करो') : phase === 'count' ? _t('तैयार?') : _t('चलो, शुरू!'));
     bubble(g, RP.x + 170, RP.y + 22, RP.w - 186, said, '');
     const t = it();
     // reps ring
     const cx = RP.x + 280, cy = RP.y + 316, Rr = 98;
     let k = 0, big = '', small = '';
-    if (isTimer(m)) { k = phase === 'play' ? pt / t.target : 0; big = `${Math.max(0, Math.ceil(t.target - (phase === 'play' ? pt : 0)))}`; small = 'सेकंड'; }
-    else if (isHold(m)) { const h = cnt ? cnt.st.hold : 0; k = h / t.target; big = `${Math.max(0, Math.ceil(t.target - h))}`; small = cnt && cnt.holding ? 'रुके रहो ✓' : 'पोज़ में आओ'; }
-    else { const r = cnt ? cnt.reps : 0; k = r / t.target; big = `${r}`; small = `/ ${t.target} बार`; }
+    if (isTimer(m)) { k = phase === 'play' ? pt / t.target : 0; big = `${Math.max(0, Math.ceil(t.target - (phase === 'play' ? pt : 0)))}`; small = _t('सेकंड'); }
+    else if (isHold(m)) { const h = cnt ? cnt.st.hold : 0; k = h / t.target; big = `${Math.max(0, Math.ceil(t.target - h))}`; small = cnt && cnt.holding ? _t('रुके रहो ✓') : _t('पोज़ में आओ'); }
+    else { const r = cnt ? cnt.reps : 0; k = r / t.target; big = `${r}`; small = _t`/ ${t.target} बार`; }
     g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 18; g.beginPath(); g.arc(cx, cy, Rr, 0, 7); g.stroke();
     g.strokeStyle = k >= 1 ? GOOD : SAFFRON; g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy, Rr, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(k, 0, 1)); g.stroke(); g.lineCap = 'butt';
     txt(g, big, cx, cy - 8, 96, '#fff'); ptxt(g, small, cx, cy + 54, 20, '#ffe2b0', 'center', '800');
-    if (coach && coach.extra > 0) txt(g, `+${coach.extra} एक्स्ट्रा!`, cx, cy - Rr - 22, 26, '#ffd23f');
+    if (coach && coach.extra > 0) txt(g, _t`+${coach.extra} एक्स्ट्रा!`, cx, cy - Rr - 22, 26, '#ffd23f');
     // form + combo + phase
     const sm = cnt ? cnt.summary() : null;
     let y = RP.y + 454;
     if (sm && !isTimer(m)) {
       const fpct = sm.att || sm.hold ? Math.round(sm.form * 100) : null;
-      ptxt(g, `फ़ॉर्म ${fpct == null ? '–' : fpct + '%'}`, RP.x + 24, y, 24, fpct == null ? '#ccc' : fpct >= 80 ? GOOD : fpct >= 55 ? '#ffe066' : BAD, 'left', '800');
+      ptxt(g, _t`फ़ॉर्म ${fpct == null ? '–' : fpct + '%'}`, RP.x + 24, y, 24, fpct == null ? '#ccc' : fpct >= 80 ? GOOD : fpct >= 55 ? '#ffe066' : BAD, 'left', '800');
       stars(g, fpct == null ? 0 : starsOf(sm.form), RP.x + 320, y, 24);
       y += 34;
       if (!isHold(m)) ptxt(g, `✓ ${sm.good}   ~ ${sm.ok}   ½ ${sm.partial}   ✗ ${sm.bad}`, RP.x + 24, y, 19, '#ffe9cc', 'left', '800');
       y += 30;
-      if (cnt.st.combo > 1) ptxt(g, `🔥 कॉम्बो ×${cnt.st.combo}`, RP.x + 24, y, 20, '#ffb347', 'left', '800');
+      if (cnt.st.combo > 1) ptxt(g, _t`🔥 कॉम्बो ×${cnt.st.combo}`, RP.x + 24, y, 20, '#ffb347', 'left', '800');
       ptxt(g, `⭐ ${Math.round(G.scores[0] + sm.pts)}`, RP.x + RP.w - 24, y, 20, '#ffd23f', 'right', '800');
-    } else if (isTimer(m)) { ptxt(g, m.offCam ? 'बिना कैमरे, टाइमर से' : 'यह मूव कैमरा ठीक से नहीं परख सकता,', RP.x + 24, y, 18, '#ffd9a8', 'left', '700'); if (!m.offCam) ptxt(g, 'इसलिए टाइमर से करो', RP.x + 24, y + 28, 18, '#ffd9a8', 'left', '700'); }
-    if (m.view === 'side') ptxt(g, 'साइड से', RP.x + 24, RP.y + RP.h - 260, 17, '#9dffb0', 'left', '700');
+    } else if (isTimer(m)) { ptxt(g, m.offCam ? _t('बिना कैमरे, टाइमर से') : _t('यह मूव कैमरा ठीक से नहीं परख सकता,'), RP.x + 24, y, 18, '#ffd9a8', 'left', '700'); if (!m.offCam) ptxt(g, _t('इसलिए टाइमर से करो'), RP.x + 24, y + 28, 18, '#ffd9a8', 'left', '700'); }
+    if (m.view === 'side') ptxt(g, _t('साइड से'), RP.x + 24, RP.y + RP.h - 260, 17, '#9dffb0', 'left', '700');
   }
   function drawCountdown(g) {
     const left = 3 - pt, f = left - Math.floor(left);
@@ -568,31 +569,31 @@ export function akhadaSession(ctx, plan, opt = {}) {
   }
   function drawRest(g, m) {
     const t = it(), left = Math.max(0, t.rest - pt), nxt = si < t.sets ? { mv: m, set: si + 1 } : items[idx + 1] ? { mv: items[idx + 1].mv, set: 1 } : null;
-    woodPanel(g, 30, 166, 600, 534, { title: 'आराम • REST' });
+    woodPanel(g, 30, 166, 600, 534, { title: _t('आराम • REST') });
     g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 20; g.beginPath(); g.arc(330, 330, 104, 0, 7); g.stroke();
     g.strokeStyle = SAFFRON; g.lineCap = 'round'; g.beginPath(); g.arc(330, 330, 104, -Math.PI / 2, -Math.PI / 2 + 6.283 * (left / Math.max(1, t.rest))); g.stroke(); g.lineCap = 'butt';
     txt(g, `${Math.ceil(left)}`, 330, 326, 84, '#fff');
-    ptxt(g, '💧 पानी पी लो, गहरी साँस लो', 330, 466, 22, CREAM, 'center', '800');
+    ptxt(g, _t('💧 पानी पी लो, गहरी साँस लो'), 330, 466, 22, CREAM, 'center', '800');
     if (lastSet && !lastSet.timer) {
       g.fillStyle = 'rgba(0,0,0,0.35)'; rrect(g, 60, 490, 540, 180, 16); g.fill();
-      ptxt(g, 'पिछला सेट', 80, 516, 16, '#ffcf99', 'left', '800');
-      txt(g, isHold(m) ? `${Math.round(lastSet.hold)} सेकंड` : `${lastSet.reps} बार`, 80, 560, 40, '#fff', 'left');
+      ptxt(g, _t('पिछला सेट'), 80, 516, 16, '#ffcf99', 'left', '800');
+      txt(g, isHold(m) ? _t`${Math.round(lastSet.hold)} सेकंड` : _t`${lastSet.reps} बार`, 80, 560, 40, '#fff', 'left');
       stars(g, starsOf(lastSet.form), 480, 560, 34);
-      ptxt(g, `फ़ॉर्म ${Math.round(lastSet.form * 100)}%   ½ ${lastSet.partial || 0}   ✗ ${lastSet.bad || 0}${lastSet.extra ? `   +${lastSet.extra} एक्स्ट्रा 💪` : ''}`, 80, 610, 20, '#ffe9cc', 'left', '800');
-      ptxt(g, lastSet.form >= 0.8 ? 'शाबाश! साफ़ फ़ॉर्म।' : lastSet.form >= 0.55 ? 'ठीक है – अगले सेट में धीरे और पूरा।' : 'धीरे करो, पूरा रेंज – गिनती अपने आप आएगी।', 80, 646, 18, lastSet.form >= 0.8 ? GOOD : '#ffd9a8', 'left', '700');
+      ptxt(g, _t`फ़ॉर्म ${Math.round(lastSet.form * 100)}%   ½ ${lastSet.partial || 0}   ✗ ${lastSet.bad || 0}${lastSet.extra ? _t`   +${lastSet.extra} एक्स्ट्रा 💪` : ''}`, 80, 610, 20, '#ffe9cc', 'left', '800');
+      ptxt(g, lastSet.form >= 0.8 ? _t('शाबाश! साफ़ फ़ॉर्म।') : lastSet.form >= 0.55 ? _t('ठीक है – अगले सेट में धीरे और पूरा।') : _t('धीरे करो, पूरा रेंज – गिनती अपने आप आएगी।'), 80, 646, 18, lastSet.form >= 0.8 ? GOOD : '#ffd9a8', 'left', '700');
     }
     if (nxt) {
-      woodPanel(g, 650, 166, 614, 534, { title: 'अगला • NEXT' });
+      woodPanel(g, 650, 166, 614, 534, { title: _t('अगला • NEXT') });
       txt(g, `${nxt.mv.icon || ''} ${nxt.mv.hi}`, 957, 214, 30, CREAM);
-      ptxt(g, nxt.mv === m ? `सेट ${nxt.set}/${t.sets}` : `${(EQUIP[nxt.mv.eq] || EQUIP.none).hi}`, 957, 248, 20, SAFFRON, 'center', '800');
+      ptxt(g, nxt.mv === m ? _t`सेट ${nxt.set}/${t.sets}` : `${(EQUIP[nxt.mv.eq] || EQUIP.none).hi}`, 957, 248, 20, SAFFRON, 'center', '800');
       const fr = frameSet(nxt.mv, nxt.mv.view), J = solve(poseAt(fr, clock, 0.7, nxt.mv.view).pose, nxt.mv.view);
       if (!man(g, 'next', nxt.mv, clock * 0.7, 660, 262, 594, 430)) drawGuru(g, J, 957, 620, 98, { equip: nxt.mv.eq });
-    } else { woodPanel(g, 650, 166, 614, 534, {}); txt(g, '🏁 आखिरी सेट पूरा!', 957, 400, 40, CREAM); }
+    } else { woodPanel(g, 650, 166, 614, 534, {}); txt(g, _t('🏁 आखिरी सेट पूरा!'), 957, 400, 40, CREAM); }
   }
   function drawStop(g) {
-    woodPanel(g, 160, 120, W - 320, 560, { title: 'रुक गए • STOPPED' });
-    txt(g, '🙏 कोई बात नहीं, रुक जाओ', W / 2, 190, 40, CREAM);
-    ptxt(g, 'कहीं तेज़ दर्द है? (कंधा, कोहनी, कमर) – आज ज़ोर मत लगाओ। दर्द ठीक न हो तो डॉक्टर को दिखाओ।', W / 2, 240, 19, '#ffd9a8', 'center', '700');
+    woodPanel(g, 160, 120, W - 320, 560, { title: _t('रुक गए • STOPPED') });
+    txt(g, _t('🙏 कोई बात नहीं, रुक जाओ'), W / 2, 190, 40, CREAM);
+    ptxt(g, _t('कहीं तेज़ दर्द है? (कंधा, कोहनी, कमर) – आज ज़ोर मत लगाओ। दर्द ठीक न हो तो डॉक्टर को दिखाओ।'), W / 2, 240, 19, '#ffd9a8', 'center', '700');
     PAIN_NAMES.forEach(([id, hi], i) => {
       const x = 200 + (i % 3) * 300, y = 290 + Math.floor(i / 3) * 110;
       if (ctx.ui.btn('pain_' + id, x, y, 280, 90, { label: hi, size: 26, r: 18, solid: id === 'none' ? '#2f8f3a' : '#8a2a12', color: id === 'none' ? GOOD : '#ff7a5a', dwell: 1.4 })) {
@@ -600,19 +601,19 @@ export function akhadaSession(ctx, plan, opt = {}) {
         finish(true);
       }
     });
-    ptxt(g, 'दर्द दर्ज करने पर अगली कसरत अपने आप हल्की हो जाएगी।', W / 2, 640, 17, '#d9b48a', 'center', '600');
+    ptxt(g, _t('दर्द दर्ज करने पर अगली कसरत अपने आप हल्की हो जाएगी।'), W / 2, 640, 17, '#d9b48a', 'center', '600');
   }
 
   // ---------------- summary ----------------
   function logText() { // what this workout adds to the log
-    if (!result) return 'लॉग खाली'; const t = totals([result]), a = []; if (t.kg) a.push(`🏋 ${num(t.kg)} kg`); if (t.rot) a.push(`🔄 ${t.rot} रोटेशन`); if (t.reps) a.push(`${t.reps} रेप`); return (t.est ? 'करीब ' : '') + (a.join('   ') || `${result.mins} मिनट`);
+    if (!result) return _t('लॉग खाली'); const t = totals([result]), a = []; if (t.kg) a.push(`🏋 ${num(t.kg)} kg`); if (t.rot) a.push(_t`🔄 ${t.rot} रोटेशन`); if (t.reps) a.push(_t`${t.reps} रेप`); return (t.est ? _t('करीब ') : '') + (a.join('   ') || _t`${result.mins} मिनट`);
   }
   G.drawSummary = (g) => {
     bgAkhada(g);
-    txt(g, rec.stopped ? '🙏 कसरत (बीच में रोकी)' : '🏆 कसरत पूरी! शाबाश', W / 2, 60, 36, CREAM);
+    txt(g, rec.stopped ? _t('🙏 कसरत (बीच में रोकी)') : _t('🏆 कसरत पूरी! शाबाश'), W / 2, 60, 36, CREAM);
     const rows = Object.entries(rec.moves).filter(([id]) => !items.find(x => x.mv.id === id && x.warm));
     woodPanel(g, 40, 96, W - 80, 340, {});
-    ptxt(g, 'कसरत', 70, 124, 14, '#ffcf99', 'left', '800'); ptxt(g, 'सेट (गिने गए रेप / सेकंड)', 420, 124, 14, '#ffcf99', 'left', '800'); ptxt(g, 'फ़ॉर्म', 900, 124, 14, '#ffcf99', 'left', '800');
+    ptxt(g, _t('कसरत'), 70, 124, 14, '#ffcf99', 'left', '800'); ptxt(g, _t('सेट (गिने गए रेप / सेकंड)'), 420, 124, 14, '#ffcf99', 'left', '800'); ptxt(g, _t('फ़ॉर्म'), 900, 124, 14, '#ffcf99', 'left', '800');
     rows.slice(0, 7).forEach(([id, x], i) => {
       const it2 = items.find(q => q.mv.id === id), m = it2 ? it2.mv : null, y = 160 + i * 38; if (!m) return;
       const f = x.sets.reduce((a, q) => a + q.form, 0) / Math.max(1, x.sets.length);
@@ -621,7 +622,7 @@ export function akhadaSession(ctx, plan, opt = {}) {
       if (!x.sets[0].timer) { ptxt(g, `${Math.round(f * 100)}%`, 900, y, 20, f >= 0.8 ? GOOD : f >= 0.55 ? '#ffe066' : BAD, 'left', '800'); stars(g, starsOf(f), 1070, y, 22); }
     });
     txt(g, logText(), W / 2, 470, 32, '#fff');
-    ptxt(g, `⏱ ${fmt(total)}   •   ⭐ ${Math.round(G.scores[0])}   •   ${result ? '✓ प्रगति सेव हो गई ' : 'कुछ रिकॉर्ड नहीं हुआ'}`, W / 2, 512, 18, CREAM, 'center', '800');
+    ptxt(g, `⏱ ${fmt(total)}   •   ⭐ ${Math.round(G.scores[0])}   •   ${result ? _t('✓ प्रगति सेव हो गई ') : _t('कुछ रिकॉर्ड नहीं हुआ')}`, W / 2, 512, 18, CREAM, 'center', '800');
   };
   return G;
 }

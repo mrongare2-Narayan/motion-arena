@@ -1,5 +1,6 @@
 // Akhada – runs one workout on the canvas: camera + pose AI → player → akhadaSession (session.js).
 //   load (camera / AI starting) → ready (stand in view) → play ⇄ pause → over
+import { _t } from './i18n.js';
 import { W, H, S, Player, FX, now, clamp, lerp, txt, ptxt, sfx, unlockAudio, drawAvatar } from './engine.js';
 import { UI, handCursor } from './ui.js';
 import { PlayerTracker } from './tracking.js';
@@ -23,7 +24,7 @@ export const training = () => !!run;
 // opt: { plan, camera: true|false, onExit(done), onNoCamera(reason) }
 export function startWorkout(opt) {
   unlockAudio(); box.hidden = false; fit(); workoutMode(true);
-  run = { ...opt, state: 'load', t: 0, msg: 'कैमरा खुल रहा है…', video: null, tracker: new PlayerTracker(1), readyT: 0, last: now(), ctx: null, game: null, slow: 0, ema: 1 / 60, err: 0 };
+  run = { ...opt, state: 'load', t: 0, msg: _t('कैमरा खुल रहा है…'), video: null, tracker: new PlayerTracker(1), readyT: 0, last: now(), ctx: null, game: null, slow: 0, ema: 1 / 60, err: 0 };
   player.reset(); fx.p = []; fx.t = []; ui.focus = null;
   if (opt.camera) openCamera(run); else begin(run);
   requestAnimationFrame(() => frame(run));
@@ -104,7 +105,7 @@ function frame(r) {
   } catch (e) { if (t - r.err > 2) { console.error(e); r.err = t; } }
   requestAnimationFrame(() => frame(r));
 }
-const backBtn = (label = '◀ वापस') => { if (ui.btn('tback', 20, 18, 160, 60, { label, size: 24, r: 14, noHand: true })) stopWorkout(false); };
+const backBtn = (label = _t('◀ वापस')) => { if (ui.btn('tback', 20, 18, 160, 60, { label, size: 24, r: 14, noHand: true })) stopWorkout(false); };
 function drawLoad(r) {
   bgAkhada(g); backBtn();
   txt(g, r.msg, W / 2, H / 2 - 10, 38, CREAM);
@@ -121,13 +122,13 @@ function drawReady(r, dt) {
   woodPanel(g, 200, 500, W - 400, 170, {});
   if (r.tracker.present(0)) {
     r.readyT += dt; player.calibrate(0.15);
-    txt(g, 'दिख गए! सीधे खड़े रहो…', W / 2, 560, 44, GOOD);
+    txt(g, _t('दिख गए! सीधे खड़े रहो…'), W / 2, 560, 44, GOOD);
     g.fillStyle = GOOD; g.fillRect(240, 620, (W - 480) * clamp(r.readyT / 1.6, 0, 1), 12);
     if (r.readyT > 1.6 && r.tracker.lock(1)) { player.calibrate(1); sfx('good'); begin(r); }
   } else {
     r.readyT = 0;
-    txt(g, 'कैमरे के सामने खड़े हो जाओ', W / 2, 555, 44, CREAM);
-    ptxt(g, 'सिर से पैर तक पूरा शरीर दिखना चाहिए', W / 2, 612, 28, '#ffe2b0', 'center', '700');
+    txt(g, _t('कैमरे के सामने खड़े हो जाओ'), W / 2, 555, 44, CREAM);
+    ptxt(g, _t('सिर से पैर तक पूरा शरीर दिखना चाहिए'), W / 2, 612, 28, '#ffe2b0', 'center', '700');
   }
 }
 function drawPlay(r, dt) {
@@ -141,9 +142,9 @@ function drawPause(r) {
   const tap = ui.click, cur = ui.cur, ok = ui.ok; ui.click = null; ui.cur = null; ui.ok = false;
   r.game.draw(g); ui.btns = []; ui.click = tap; ui.cur = cur; ui.ok = ok;
   g.fillStyle = 'rgba(20,6,2,0.85)'; g.fillRect(0, 0, W, H);
-  txt(g, 'रुका हुआ है', W / 2, 160, 60, CREAM);
-  if (r.camLost) ptxt(g, 'कैमरा बंद हो गया था। जारी रखो दबाओ, फिर से खुलेगा।', W / 2, 225, 26, '#ffd9a8', 'center', '700');
-  [['resume', '▶️', 'जारी रखो'], ['finish', '🏁', 'खत्म करो, सेव करो'], ['quit', '🏠', 'बिना सेव बाहर']].forEach(([id, icon, label], i) => {
+  txt(g, _t('रुका हुआ है'), W / 2, 160, 60, CREAM);
+  if (r.camLost) ptxt(g, _t('कैमरा बंद हो गया था। जारी रखो दबाओ, फिर से खुलेगा।'), W / 2, 225, 26, '#ffd9a8', 'center', '700');
+  [['resume', '▶️', _t('जारी रखो')], ['finish', '🏁', _t('खत्म करो, सेव करो')], ['quit', '🏠', _t('बिना सेव बाहर')]].forEach(([id, icon, label], i) => {
     if (ui.btn('p_' + id, 130 + i * 350, 290, 320, 180, { layout: 'card', icon, label, size: 28, color: SAFFRON })) {
       if (id === 'resume') resume(r); else if (id === 'finish') { r.game.finish(); r.state = 'play'; } else stopWorkout(false);
     }
@@ -151,7 +152,7 @@ function drawPause(r) {
 }
 function drawOver(r, dt) {
   fx.update(dt); r.game.update(dt); r.game.drawSummary(g); fx.draw(g);
-  if (r.t > 0.8 && run === r && ui.btn('done', W / 2 - 220, 560, 440, 100, { label: '✓ हो गया', size: 36, r: 20, solid: '#2f8f3a', color: GOOD })) stopWorkout(true);
+  if (r.t > 0.8 && run === r && ui.btn('done', W / 2 - 220, 560, 440, 100, { label: _t('✓ हो गया'), size: 36, r: 20, solid: '#2f8f3a', color: GOOD })) stopWorkout(true);
 }
 // test hook: feed fake bodies without a camera
 export const _test = { get run() { return run; }, player, ui, fakeCamera() { const r = run; r.camOK = true; r.state = 'ready'; }, poses: (a) => run && onPoses(run, a) };

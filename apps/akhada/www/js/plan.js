@@ -4,7 +4,7 @@ import { MOVES, LEVELS } from './moves.js';
 import './library2.js';
 
 const KEY = 'akhada_app';
-const DEF = () => ({ v: 1, ok18: false, level: 1, mute: false, marker: null, model: 'auto', cam: 'user', sessions: [], prog: {}, pain: [], dir: {}, kg: {}, seenSetup: false, lvlAsk: 0 });
+const DEF = () => ({ v: 1, ok18: false, lang: null, level: 1, mute: false, marker: null, model: 'auto', cam: 'user', sessions: [], prog: {}, pain: [], dir: {}, kg: {}, seenSetup: false, lvlAsk: 0 });
 export const AK = (() => { try { return { ...DEF(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return DEF(); } })();
 export function saveAK() { try { localStorage.setItem(KEY, JSON.stringify(AK)); } catch (e) { } }
 export function wipeAK() { try { localStorage.removeItem(KEY); localStorage.removeItem('akhada_settings'); } catch (e) { } }

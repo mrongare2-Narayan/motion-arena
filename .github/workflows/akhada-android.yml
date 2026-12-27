@@ -18,7 +18,7 @@ jobs:
         with: { node-version: 22 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
-      - run: node apps/akhada/test/plan.test.mjs && node apps/akhada/test/detect.test.mjs && node apps/akhada/test/motion3.test.mjs
+      - run: node apps/akhada/test/plan.test.mjs && node apps/akhada/test/i18n.test.mjs && node apps/akhada/test/detect.test.mjs && node apps/akhada/test/motion3.test.mjs
       - run: gradle --no-daemon lintRelease bundleRelease assembleDebug
         working-directory: apps/akhada/android
       - uses: actions/upload-artifact@v4

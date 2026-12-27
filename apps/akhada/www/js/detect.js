@@ -7,13 +7,14 @@
 //   accept "hands not visible", and only right after the phase before them, and only for a limited time.
 //   Anywhere else, lost landmarks pause the move (no rep is guessed) and the Ustad says so.
 // • Low confidence (blurry / dark / far away) → no form feedback at all, a clear "can't see well" message instead.
+import { _t } from './i18n.js';
 import { feats } from './body.js';
 import { dist } from './engine.js';
 
 const VIS = 0.5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ARM = { l: [11, 13, 15], r: [12, 14, 16] }, LEG = { l: [23, 25, 27], r: [24, 26, 28] };
-export const PART_HI = { 0: 'सिर', 11: 'कंधे', 12: 'कंधे', 13: 'कोहनी', 14: 'कोहनी', 15: 'हाथ', 16: 'हाथ', 23: 'कमर', 24: 'कमर', 25: 'घुटने', 26: 'घुटने', 27: 'पैर', 28: 'पैर' };
+export const PART_HI = { 0: _t('सिर'), 11: _t('कंधे'), 12: _t('कंधे'), 13: _t('कोहनी'), 14: _t('कोहनी'), 15: _t('हाथ'), 16: _t('हाथ'), 23: _t('कूल्हे'), 24: _t('कूल्हे'), 25: _t('घुटने'), 26: _t('घुटने'), 27: _t('पैर'), 28: _t('पैर') };
 
 // Akhada body features on top of the gym features (all in torso lengths / degrees, never pixels).
 export function akFeats(p, extra = {}) {
@@ -92,7 +93,7 @@ export class PhaseCounter {
     const cf = js.length ? js.reduce((a, k) => a + clamp(p.lm[k].v, 0, 1), 0) / js.length : 1;
     this.conf = this.conf + (cf - this.conf) * Math.min(1, dt * 4);
     this.lowT = this.conf < 0.55 ? this.lowT + dt : 0; this.lowConf = this.lowT > 0.6;
-    if (this.lowConf) this.emit({ type: 'hint', pri: 4, id: 'lowconf', en: "Camera can't see you clearly – no feedback", hi: 'कैमरा ठीक से नहीं देख पा रहा – रोशनी बढ़ाओ या थोड़ा पीछे जाओ' });
+    if (this.lowConf) this.emit({ type: 'hint', pri: 4, id: 'lowconf', en: "Camera can't see you clearly – no feedback", hi: _t('कैमरा ठीक से नहीं देख पा रहा – रोशनी बढ़ाओ या थोड़ा पीछे जाओ') });
     // position gate (e.g. "get into plank", "stand side-on")
     const gm = d.gate && d.gate(m);
     this.gateMsg = gm;
@@ -118,11 +119,11 @@ export class PhaseCounter {
       if (handOnly && tr.k >= 0 && wasHigh && ((next && next.hidden && nextI === tr.k + 1) || (cur && cur.hidden))) {
         tr.hidT += dt;
         if (next && next.hidden && nextI === tr.k + 1) { tr.seen += dt; if (tr.seen >= (next.hold || 0.1)) this.enter(tr, nextI, s, m, true); }
-        if (tr.hidT > (d.maxHidden || 2.5)) { this.emit({ type: 'hint', pri: 3, en: 'Lost your hands – start the rep again', hi: 'हाथ दिखे नहीं – फिर से शुरू करो' }); tr.k = -1; tr.hidT = 0; }
+        if (tr.hidT > (d.maxHidden || 2.5)) { this.emit({ type: 'hint', pri: 3, en: 'Lost your hands – start the rep again', hi: _t('हाथ दिखे नहीं – फिर से शुरू करो') }); tr.k = -1; tr.hidT = 0; }
         return;
       }
       this.lostT += dt;
-      if (this.lostT > 0.5) this.emit({ type: 'hint', pri: 4, id: 'lost', en: 'Show your whole body to the camera', hi: `${PART_HI[miss] || 'शरीर'} कैमरे में दिखाओ` });
+      if (this.lostT > 0.5) this.emit({ type: 'hint', pri: 4, id: 'lost', en: 'Show your whole body to the camera', hi: _t`${PART_HI[miss] || _t('शरीर')} कैमरे में दिखाओ` });
       if (this.lostT > 1.5 && tr.k >= 1) { tr.k = -1; } // never guess a rep through a gap
       return;
     }
@@ -140,7 +141,7 @@ export class PhaseCounter {
     if (tr.k === 0 && ph[0].test(m, ss, tr, this.base)) {
       tr.tS = t; // last moment still at the start
       // 2-phase moves: went part of the way and came back without reaching the end → half rep
-      if (tr.pmax >= 0.4 && tr.pmax < 1 && t - (tr.pT || 0) < 6) this.finish(tr, 'partial', s, d.partial || { hi: 'आधा रेप – पूरा करो' });
+      if (tr.pmax >= 0.4 && tr.pmax < 1 && t - (tr.pT || 0) < 6) this.finish(tr, 'partial', s, d.partial || { hi: _t('आधा रेप – पूरा करो') });
       tr.pmax = 0;
     } else if (tr.k === 0 && d.prog) { const pv = d.prog(m, ss, this.base); if (pv > (tr.pmax || 0)) { tr.pmax = pv; tr.pT = t; } }
     if (tr.k !== 0) tr.pmax = 0;
@@ -156,7 +157,7 @@ export class PhaseCounter {
       tr.backT = (tr.backT || 0) + dt;
       if (tr.backT > (ph[tr.k].backT ?? d.backT ?? 0.12)) {
         const missing = ph[tr.k + 1];
-        this.finish(tr, 'partial', s, { en: missing ? missing.en : 'Half rep', hi: (d.partial && d.partial.hi) || `आधा रेप – ${missing ? missing.hi : 'पूरा करो'}` });
+        this.finish(tr, 'partial', s, { en: missing ? missing.en : 'Half rep', hi: (d.partial && d.partial.hi) || _t`आधा रेप – ${missing ? missing.hi : _t('पूरा करो')}` });
         tr.k = 0; tr.backT = 0; tr.t0 = t; tr.sev = 0; tr.f = null; tr.memo = {};
       }
     } else tr.backT = 0;
@@ -179,12 +180,12 @@ export class PhaseCounter {
   judge(tr, s) {
     const d = this.d, dur = this.t - (tr.tS ?? tr.tL ?? tr.t0);
     let q = 'good', f = tr.f;
-    if (dur < (d.minRep || 0.8)) { q = 'fast'; f = d.fast || { en: 'Too fast – slow and controlled', hi: 'बहुत तेज़ – धीरे और कंट्रोल से' }; }
+    if (dur < (d.minRep || 0.8)) { q = 'fast'; f = d.fast || { en: 'Too fast – slow and controlled', hi: _t('बहुत तेज़ – धीरे और कंट्रोल से') }; }
     else if (tr.sev >= 3) q = 'unsafe';
     else if (tr.sev === 2) q = 'bad';
     else if (tr.sev === 1) q = 'ok';
     if ((q === 'good' || q === 'ok') && d.check) { const c = d.check(tr, dur, this); if (c) { q = c.q || 'ok'; f = c; } }
-    if ((q === 'good' || q === 'ok') && d.alt && this.lastSide === s && this.sides.length > 1) { q = 'ok'; f = { en: 'Alternate hands', hi: 'अब दूसरे हाथ से' }; }
+    if ((q === 'good' || q === 'ok') && d.alt && this.lastSide === s && this.sides.length > 1) { q = 'ok'; f = { en: 'Alternate hands', hi: _t('अब दूसरे हाथ से') }; }
     this.finish(tr, q, s, f, dur);
   }
   finish(tr, q, s, f, dur) {
@@ -218,7 +219,7 @@ export class PhaseCounter {
     if (this.holding && this.badT > 0.6) { this.holding = false; this.emit({ type: 'holdOff' }); }
     if (this.holding) { st.hold += dt; if (!fault) st.holdGood += dt; st.pts += dt * (fault ? 1 : 2); }
     if (fault) { this.fault = { ...fault, side: m.side }; this.faultT = this.t; this.emit({ type: 'hint', pri: fault.sev >= 2 ? 3 : 2, id: fault.id, en: fault.en, hi: fault.hi, fault: fault.id }); }
-    else if (!ok) this.emit({ type: 'hint', pri: 3, id: 'pose', en: d.into ? d.into.en : 'Get into position', hi: d.into ? d.into.hi : 'पोज़िशन में आओ' });
+    else if (!ok) this.emit({ type: 'hint', pri: 3, id: 'pose', en: d.into ? d.into.en : 'Get into position', hi: d.into ? d.into.hi : _t('पोज़िशन में आओ') });
     this.prog = this.holding ? 1 : 0;
   }
   summary() {
