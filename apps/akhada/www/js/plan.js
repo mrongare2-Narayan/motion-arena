@@ -4,7 +4,7 @@ import { MOVES, LEVELS } from './moves.js';
 import './library2.js';
 
 const KEY = 'akhada_app';
-const DEF = () => ({ v: 1, ok18: false, level: 1, mute: false, marker: null, model: 'auto', cam: 'user', sessions: [], prog: {}, pain: [], dir: {}, seenSetup: false, lvlAsk: 0 });
+const DEF = () => ({ v: 1, ok18: false, level: 1, mute: false, marker: null, model: 'auto', cam: 'user', sessions: [], prog: {}, pain: [], dir: {}, kg: {}, seenSetup: false, lvlAsk: 0 });
 export const AK = (() => { try { return { ...DEF(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return DEF(); } })();
 export function saveAK() { try { localStorage.setItem(KEY, JSON.stringify(AK)); } catch (e) { } }
 export function wipeAK() { try { localStorage.removeItem(KEY); localStorage.removeItem('akhada_settings'); } catch (e) { } }
@@ -18,7 +18,7 @@ export function setLevel(n) { AK.level = Math.max(1, Math.min(LEVELS.length, n))
 export const setsFor = (lv) => [2, 3, 3, 4][lv - 1];
 // average form (0..1) of the camera-counted sets in a list of sessions; null when nothing was counted
 export function formOf(sessions) {
-  const f = sessions.flatMap(s => Object.values(s.moves || {}).flatMap(x => x.sets.filter(q => !q.timer).map(q => q.form)));
+  const f = sessions.flatMap(s => Object.values(s.moves || {}).flatMap(x => x.sets.filter(q => !q.timer && !q.typed).map(q => q.form)));
   return f.length ? f.reduce((a, b) => a + b, 0) / f.length : null;
 }
 // 5+ sessions at this level with clean form and no recent pain → offer the next level (asked again only after 5 more)
@@ -121,7 +121,7 @@ export function planSecs(plan) {
 
 // ---------- saving a session ----------
 export function saveSession(rec) {
-  const s = { d: today(), t: Date.now(), day: rec.day, name: rec.name, mins: Math.max(1, Math.round(rec.secs / 60)), moves: rec.moves, stopped: !!rec.stopped, lv: rec.lv };
+  const s = { d: today(), t: Date.now(), day: rec.day, name: rec.name, mins: Math.max(1, Math.round(rec.secs / 60)), moves: rec.moves, stopped: !!rec.stopped, lv: rec.lv, kg: { ...(AK.kg || {}) } };
   AK.sessions.push(s); if (AK.sessions.length > 400) AK.sessions.shift();
   for (const [id, x] of Object.entries(rec.moves)) {
     const mv = MOVES[id]; if (!mv || mv.kind === 'hold' || mv.mode === 'timer') continue;
