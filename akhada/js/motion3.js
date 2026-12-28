@@ -5,6 +5,7 @@
 //   hip [x, height, z]  lean / tilt / turn of the chest in degrees   lf,rf  foot [x, lift, z]   lh,rh  heel lift 0..1.5
 // flow: the hands never stop (swings). Otherwise every key is reached softly, like a controlled lift.
 // yaw: the best camera angle to learn the move (0 = front, 90 = from the side).
+import { norm } from './rig.js';
 const M3 = {};
 const WIDE = { lf: [-0.42, 0, 0], rf: [0.42, 0, 0], hip: [0, 1.99, -0.02] }, STAND = { hip: [0, 2.03, 0] };
 const flipV = (v) => (v ? [-v[0], v[1], v[2]] : v), PAIRS = [['L', 'R'], ['Lp', 'Rp'], ['lf', 'rf'], ['ul', 'ur'], ['Lk', 'Rk']];
@@ -117,8 +118,11 @@ def('club_mills', { ...SWING, yaw: 25 }, [...mill.map(k => ({ ...k, ...LC })), .
 def('flow_clubs', { ...SWING, yaw: 20 }, [...alt(big).map(k => ({ ...k, s: 0 })), ...M3.club_mills.keys.map(k => ({ ...k, s: 1 }))]);
 def('club_cast', { ...SWING, yaw: 40 }, alt([{ d: 0.5, s: 0, R: [0.4, -0.3, 0.55], ur: [0.05, 0.98, 0.1], Rp: [0.4, -1, 0] }, { d: 0.45, s: 1, R: [0.44, 0.3, 0.2], ur: [0, 0.2, -0.98], Rp: [0.5, 0, 1] }, { d: 0.45, s: 1, R: [0.4, 0.46, -0.08], ur: [-0.05, -0.95, -0.3], Rp: [0.6, 0.8, 0.6] }, { d: 0.35, s: 2, R: [0.44, 0.75, 0.25], ur: [0, 0.35, -0.94], Rp: [0.6, 0.3, 0.9] }, { d: 0.5, s: 2, R: [0.46, 0.78, 0.86], ur: [0, 0.75, 0.66], Rp: [0.8, -0.6, 0.2] }]));
 const wheel = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2, i / n));
-def('club_front_circles', { ...SWING, yaw: 65 }, wheel(8, (a, k) => ({ d: 0.3, s: k < 0.12 ? 0 : k < 0.6 ? 1 : 2, ...both([0.56 + 0.22 * Math.max(0, -Math.sin(a)), -1.25 * Math.cos(a), 1.25 * Math.sin(a) * (Math.sin(a) < 0 ? 0.62 : 1)], [0.1, -Math.cos(a), Math.sin(a)], { Rp: [0.6, 0.6, -0.6], Lp: [-0.6, 0.6, -0.6] }) })));
-def('club_side_circles', { ...SWING, yaw: 10 }, wheel(8, (a, k) => ({ d: 0.32, s: k < 0.12 ? 0 : k < 0.6 ? 1 : 2, ...both([1.25 + 0.3 * Math.sin(a), -0.3 * Math.cos(a) + 0.05, 0.1], [Math.sin(a) * 0.95 + 0.1, -Math.cos(a), 0.05], { Rp: [0, -1, -0.5], Lp: [0, -1, -0.5] }) })));
+const reach = (u) => { const r = 1.22 + 0.2 * Math.max(0, u[1]); return [0.5 + r * u[0], r * u[1], r * u[2]]; }; // straight arm; a raised arm lifts the shoulder too
+// straight arm all the way round: beside the body like a wheel (opening outwards behind, where a shoulder cannot go straight back) …
+def('club_front_circles', { ...SWING, yaw: 65 }, wheel(8, (a, k) => { const b = Math.max(0, -Math.sin(a)), v = [0.04 + 0.76 * b, -Math.cos(a), Math.sin(a) * (b ? 0.65 : 1)], u = norm(v); return { d: 0.3, s: k < 0.12 ? 0 : k < 0.6 ? 1 : 2, ...both(reach(u), u, { Rp: [0.6, 0.6, -0.6], Lp: [-0.6, 0.6, -0.6] }) }; }));
+// … or across the front of the body, one arm at a time so the clubs never meet
+def('club_side_circles', { ...SWING, yaw: 10 }, alt(wheel(8, (a, k) => { const c = Math.max(0, -Math.sin(a)), u = norm([Math.sin(a), -Math.cos(a), 0.1 + 0.8 * c]); return { d: 0.32, s: k < 0.12 ? 0 : k < 0.6 ? 1 : 2, R: reach(u), ur: u, Rp: [0.2, 0, -1] }; })));
 def('club_parallel', { ...SWING, yaw: 10 }, wheel(10, (a, k) => { const x = -Math.sin(a), y = -Math.cos(a), u = [x, y, 0.12]; return { d: 0.3, s: k < 0.35 ? 0 : k < 0.65 ? 1 : 2, R: [0.42 + 0.78 * x, 0.02 + 1.0 * y, 0.5], L: [-0.42 + 0.78 * x, 0.02 + 1.0 * y, 0.5], ur: u, ul: u, turn: 10 * x, Rp: [0.5, -0.9, -0.2], Lp: [-0.5, -0.9, -0.2] }; }));
 def('club_alt', { ...SWING, yaw: 20 }, wheel(8, (a, k) => { const f = (t) => ({ p: [0.62 + 0.9 * Math.max(0, Math.sin(t)) + 0.05, -1.1 * Math.cos(t), 0.14 + 0.5 * Math.max(0, -Math.sin(t))], u: [Math.sin(t) * (Math.sin(t) > 0 ? 1 : 0.25), -Math.cos(t), 0.1 + 0.6 * Math.max(0, -Math.sin(t))] }), r = f(a), l = f(a + Math.PI); return { d: 0.36, s: k < 0.5 ? 0 : 1, R: r.p, ur: r.u, L: flipV(l.p), ul: flipV(l.u) }; }));
 // Karlakattai style (two hands on one club here)
