@@ -50,10 +50,10 @@ export function canLevelUp() {
 
 // ---------- pain: reported only when the user presses STOP during a workout ----------
 const PAIN_AVOID = {
-  shoulder: (mv) => mv.swing || /press|halo|cast|mill|clean|dand|sapate|surya/.test(mv.id),
-  elbow: (mv) => ['club', 'mudgar', 'gada', 'karla'].includes(mv.eq) || /dand|press|sapate|surya/.test(mv.id),
-  back: (mv) => /deadlift|row|clean|gada|mudgar|twist|side_bend|sapate|dand|surya/.test(mv.id),
-  knee: (mv) => /squat|baithak|lunge|sapate|wall_sit|skipping|footwork/.test(mv.id),
+  shoulder: (mv) => mv.swing || /press|halo|cast|mill|clean|sway|triceps|pullover|back_squat|dand|sapate|surya/.test(mv.id),
+  elbow: (mv) => ['club', 'mudgar', 'gada', 'karla'].includes(mv.eq) || /dand|press|sapate|surya|curl|triceps|pullover|sway|samtola_swing/.test(mv.id),
+  back: (mv) => /deadlift|row|clean|gada|mudgar|twist|side_bend|samtola_swing|side_swing|sway|back_squat|pullover|sapate|dand|surya/.test(mv.id),
+  knee: (mv) => /squat|baithak|lunge|sapate|swing_half|clean_press|wall_sit|skipping|footwork/.test(mv.id),
   wrist: (mv) => mv.eq !== 'none' || /dand|plank|sapate|surya/.test(mv.id),
 };
 export const PAIN_NAMES = [['none', 'कोई दर्द नहीं'], ['shoulder', 'कंधा'], ['elbow', 'कोहनी'], ['back', 'कमर'], ['knee', 'घुटना'], ['wrist', 'कलाई']];
@@ -84,7 +84,9 @@ export const PROGRAMS = [
   { id: 'mudgar', hi: 'मुगदर', en: 'Mudgar', eq: 'mudgar', min: 2, desc: 'पीठ, कंधे और पकड़', face: 'mudgar_single',
     moves: [null, ['mudgar_hold', 'mudgar_pendulum', 'mudgar_single', 'baithak'], ['mudgar_single', 'mudgar_alt', 'mudgar_squat', 'baithak'], ['mudgar_single', 'mudgar_alt', 'mudgar_double', 'mudgar_squat']] },
   { id: 'samtola', hi: 'समतोला', en: 'Samtola', eq: 'samtola', min: 2, desc: 'लकड़ी के बारबेल से पूरा शरीर', face: 'samtola_press',
-    moves: [null, ['samtola_squat', 'samtola_press', 'samtola_deadlift', 'samtola_row'], ['samtola_front_squat', 'samtola_press', 'samtola_deadlift', 'samtola_row', 'samtola_clean'], ['samtola_front_squat', 'samtola_press', 'samtola_halo', 'samtola_clean', 'samtola_deadlift']] },
+    moves: [null, ['samtola_squat', 'samtola_side_swing', 'samtola_press', 'samtola_deadlift', 'samtola_row'], ['samtola_front_squat', 'samtola_swing', 'samtola_press', 'samtola_row', 'samtola_lunge', 'samtola_clean_press'], ['samtola_front_squat', 'samtola_swing_squat', 'samtola_deadlift', 'samtola_clean_press', 'samtola_pullover']] },
+  { id: 'samtola_swing', hi: 'समतोला स्विंग', en: 'Samtola swings', eq: 'samtola', min: 2, desc: 'घुमाना और दाएँ-बाएँ: कंधे, कमर और दम', face: 'samtola_swing',
+    moves: [null, ['samtola_side_swing', 'samtola_overhead_sway', 'samtola_swing', 'samtola_side_bend'], ['samtola_side_swing', 'samtola_swing', 'samtola_swing_half', 'samtola_halo', 'samtola_twist'], ['samtola_swing', 'samtola_swing_half', 'samtola_swing_squat', 'samtola_halo', 'samtola_twist']] },
 ];
 const WARM = ['warm_neck', 'warm_shoulder', 'warm_wrist', 'warm_hip', 'warm_ankle', 'warm_arms'];
 export const programOf = (id) => PROGRAMS.find(p => p.id === id);
@@ -93,8 +95,8 @@ export const programOf = (id) => PROGRAMS.find(p => p.id === id);
 // before (so nobody is asked what they own). Longest-not-done first; a finished programme is not suggested twice a day.
 export function suggested() {
   const ss = mine(), last = (id) => ss.reduce((a, s, i) => (s.day === id && !s.stopped ? i + 1 : a), 0);
-  const used = new Set(ss.map(s => s.day));
-  const pool = PROGRAMS.filter(p => (p.eq === 'none' || used.has(p.id)) && level() >= (p.min || 1));
+  const used = new Set(ss.map(s => (programOf(s.day) || {}).eq)); // equipment, so its other programmes join too
+  const pool = PROGRAMS.filter(p => (p.eq === 'none' || used.has(p.eq)) && level() >= (p.min || 1));
   return pool.reduce((b, p) => (last(p.id) < last(b.id) ? p : b));
 }
 

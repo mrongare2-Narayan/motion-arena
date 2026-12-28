@@ -36,6 +36,7 @@ const SWING360 = (tempo) => ({
 
 // ---------------- the 12 core moves ----------------
 export const KEHOE = (what) => `S. D. Kehoe, "The Indian Club Exercise" (1866) – ${what}`; // see library2.js, clubs
+export const SAMCOURSE = (n) => `Mugdar House, Samtola Training Course for Beginners (mugdarhouse.in) – Lecture ${n}`; // see library2.js, samtola
 export const MOVES = {};
 const add = (o) => { MOVES[o.id] = { core: false, camera: true, view: 'front', lvl: 1, swing: false, reps: [8, 10, 12, 15], ...o }; };
 

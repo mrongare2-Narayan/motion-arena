@@ -79,23 +79,53 @@ const RACK = BAR(-0.02, 0.36, 0.46, { Lp: [-0.25, -0.55, 1], Rp: [0.25, -0.55, 1
 def('samtola_front_squat', { yaw: 50 }, squat(1.08, RACK, RACK, { b: { lean: 24 } }));
 // ---------------- samtola ----------------
 def('samtola_deadlift', { yaw: 65 }, [{ d: 1.5, s: 0, ...STAND, ...BAR(-1.12, 0.34, 0.42), squeeze: 0.7 }, { d: 1.2, s: 1, hip: [0, 1.82, -0.52], lean: 74, hb: 0.92, nk: [-28, 0, 0], ...BAR(-0.42, 1.08, 0.42, { Lp: [-1, 0, -0.4], Rp: [1, 0, -0.4] }) }]);
-def('samtola_press', { yaw: 35 }, [{ d: 1.1, s: 0, ...WIDE, ...BAR(0.02, 0.36, 0.48, { Lp: [-0.3, -1, 0.35], Rp: [0.3, -1, 0.35] }) }, { d: 0.5, s: 1, ...WIDE, ...BAR(1.24, 0.06, 0.46, { Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] }) }, { d: 1.6, s: 2, ...WIDE, ...BAR(1.24, 0.06, 0.46, { Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] }) }]);
+def('samtola_press', { yaw: 35 }, [{ d: 1.1, s: 0, ...WIDE, ...BAR(0.02, 0.46, 0.48, { Lp: [-0.3, -1, 0.35], Rp: [0.3, -1, 0.35] }) }, { d: 0.5, s: 1, ...WIDE, ...BAR(1.22, 0.18, 0.46, { Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] }) }, { d: 1.6, s: 2, ...WIDE, ...BAR(1.22, 0.18, 0.46, { Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] }) }]); // the bar passes in front of the face
 const HINGE = { hip: [0, 1.82, -0.48], lean: 66, hb: 0.92, nk: [-26, 0, 0] };
 def('samtola_row', { yaw: 65 }, [{ d: 0.9, s: 0, ...HINGE, ...BAR(-0.5, 1.02, 0.42) }, { d: 0.35, s: 1, ...HINGE, ...BAR(-0.62, 0.32, 0.42, { Lp: [-0.5, 0.1, -1], Rp: [0.5, 0.1, -1] }) }, { d: 1.3, s: 2, ...HINGE, ...BAR(-0.62, 0.32, 0.42, { Lp: [-0.5, 0.1, -1], Rp: [0.5, 0.1, -1] }) }]);
 def('samtola_clean', { yaw: 60 }, [{ d: 0.7, s: 0, hip: [0, 1.6, -0.5], lean: 58, hb: 0.92, nk: [-26, 0, 0], ...BAR(-0.6, 0.95, 0.42, { Lp: [-1, 0, -0.4], Rp: [1, 0, -0.4] }) },
   { d: 0.35, s: 1, hip: [0, 2.12, 0], lh: 0.55, rh: 0.55, ...BAR(-0.42, 0.34, 0.42, { Lp: [-1, 0.5, 0], Rp: [1, 0.5, 0] }), squeeze: 1 }, { d: 0.9, s: 2, hip: [0, 1.9, -0.12], ...RACK, Lp: [-0.5, -1, 0.3], Rp: [0.5, -1, 0.3] }, { d: 1.2, s: 2, ...STAND, ...RACK, Lp: [-0.5, -1, 0.3], Rp: [0.5, -1, 0.3] }]);
-const halo = (L, R, u, x) => ({ L, R, u, ...x });
-def('samtola_halo', { flow: true, yaw: 35, base: WIDE }, [
-  { d: 0.8, s: 0, ...halo([-0.3, -0.35, 0.5], [0.3, -0.35, 0.5], [1, 0, 0], DOWN) },
-  { d: 0.6, s: 1, ...halo([0.18, 0.42, 0.52], [0.66, 0.36, 0.06], [0.7, -0.08, -0.7], { Lp: [0, 0.2, 1], Rp: [1, 0.3, 0.3] }), turn: 4 },
-  { d: 0.8, s: 1, ...halo([-0.32, 0.5, -0.3], [0.32, 0.5, -0.3], [1, 0, 0], UPF) },
-  { d: 0.6, s: 2, ...halo([-0.66, 0.36, 0.06], [-0.18, 0.42, 0.52], [0.7, 0.08, 0.7], { Lp: [-1, 0.3, 0.3], Rp: [0, 0.2, 1] }), turn: -4 }]);
 const BACKBAR = { L: [-0.78, 0.1, -0.24], R: [0.78, 0.1, -0.24], u: [1, 0, 0], bar: true, Lp: [-0.5, -1, -0.2], Rp: [0.5, -1, -0.2] };
 def('samtola_twist', { yaw: 20, base: { ...WIDE, ...BACKBAR } }, [{ d: 0.9, s: 0 }, { d: 0.9, s: 1, turn: 38 }, { d: 0.9, s: 0 }, { d: 0.9, s: 2, turn: -38 }]);
 const OVER = { bar: true, L: [-0.48, 1.22, 0.02], R: [0.48, 1.22, 0.02], Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] };
 def('samtola_side_bend', { yaw: 10, base: { ...WIDE, ...OVER, u: [1, 0, 0] } }, [{ d: 1.1, s: 0 }, { d: 0.9, s: 1, tilt: 22, u: [0.93, -0.37, 0], hip: [-0.1, 1.99, 0] }, { d: 1.1, s: 0 }, { d: 0.9, s: 2, tilt: -22, u: [0.93, 0.37, 0], hip: [0.1, 1.99, 0] }]);
 const lunge = (x, st) => { const top = { ...STAND, ...x }, low = { lf: [-0.24, 0, 0.85], rf: [0.24, 0, -0.78], rh: 0.95, hip: [0, 1.22, 0.0], lean: 6, toe: 3, ...x }; // left leg, then right leg
   return [{ d: 0.9, s: st[0], ...top, lf: [-0.24, 0, 0], rf: [0.24, 0, 0] }, { d: 0.9, s: st[1], ...low }, { d: 0.9, s: st[2], ...top, lf: [-0.24, 0, 0], rf: [0.24, 0, 0] }, { d: 0.9, s: st[1], ...low, lf: [-0.24, 0, -0.78], rf: [0.24, 0, 0.85], lh: 0.95, rh: 0 }]; };
+// The traditional swing: beside one hip → up over that shoulder → behind the head → over the other shoulder → down the other side, and back again.
+const bar = (L, R, x) => ({ L, R, u: norm([R[0] - L[0], R[1] - L[1], R[2] - L[2]]), bar: true, ...x }); // the bar points from the left fist to the right one
+const barM = (k) => { const m = mirror(k); return { ...m, ...bar(m.L, m.R) }; };
+const TS = {
+  low: bar([0.24, -0.84, 0.56], [0.76, -0.8, 0.08], { ...DOWN, turn: 20, hip: [0.07, 1.96, -0.02] }),
+  rise: bar([0.24, -0.2, 0.68], [0.84, -0.06, 0.28], { Lp: [-0.2, -1, 0.3], Rp: [1, -0.6, -0.2], turn: 14 }),
+  over: bar([0.04, 0.62, 0.52], [0.66, 0.56, 0.06], { Lp: [-0.4, 0.3, 1], Rp: [1, 0.2, 0.3], turn: 6 }),
+  top: bar([-0.3, 0.92, 0.08], [0.46, 0.72, -0.16], { Lp: [-0.7, 0.4, 0.8], Rp: [0.9, 0.4, 0.5], turn: 2 }),
+  back: bar([-0.4, 0.46, -0.3], [0.4, 0.46, -0.3], { Lp: [-0.7, 0.7, 0.6], Rp: [0.7, 0.7, 0.6] }),
+};
+const TSM = Object.fromEntries(Object.entries(TS).map(([k, v]) => [k, barM(v)])), half1 = (a, b) => [[a.rise, 0.4], [a.over, 0.4], [a.top, 0.32], [TS.back, 0.45], [b.top, 0.32], [b.over, 0.4], [b.rise, 0.4]];
+const tsKeys = (a, b) => [{ ...a.low, d: 0.45, s: 0 }, ...half1(a, b).map(([k, d], i) => ({ ...k, d, s: i < 4 ? 1 : 2 }))];
+def('samtola_swing', SWING, [...tsKeys(TS, TSM), ...tsKeys(TSM, TS)]);
+// … with a squat each time the samtola comes to the front
+const SQF = { ...bar([-0.4, -0.5, 0.66], [0.4, -0.5, 0.66], DOWN), hip: [0, 1.2, -0.48], lean: 28, nk: [-18, 0, 0], toe: 24, core: 0.6 }, WIDER = { lf: [-0.52, 0, 0], rf: [0.52, 0, 0], hip: [0, 1.95, -0.02], toe: 24 };
+const tsSquat = (a, b) => [...half1(a, b).map(([k, d], i) => ({ ...k, d: i === 6 ? 0.55 : d, s: i < 4 ? 0 : 1 })), { ...SQF, d: 0.7, s: 1 }, { ...b.low, d: 0.45, s: 2 }];
+def('samtola_swing_squat', { ...SWING, base: WIDER }, [...tsSquat(TS, TSM), ...tsSquat(TSM, TS)]);
+// … or with half a squat towards the side it comes down on
+const tsHalf = (a, b, x) => tsKeys(a, b).map((k, i) => (i === 0 ? { ...k, d: 0.55, s: 2, hip: [-x * 0.3, 1.56, -0.24], lean: 14, nk: [-10, 0, 0] } : { ...k, s: i < 5 ? 0 : 1 }));
+def('samtola_swing_half', { ...SWING, base: { ...WIDER, hip: [0, 1.95, -0.02] } }, [...tsHalf(TS, TSM, -1), ...tsHalf(TSM, TS, 1)]);
+// a small circle round the head, always the same way
+const HF0 = bar([-0.3, -0.3, 0.52], [0.3, -0.3, 0.52], DOWN), HK = (k) => ({ ...k, hip: WIDE.hip });
+def('samtola_halo', { flow: true, yaw: 35, base: WIDE }, [{ ...HF0, d: 0.7, s: 0 }, { ...HK(TS.over), d: 0.45, s: 1 }, { ...HK(TS.top), d: 0.4, s: 1 }, { ...HK(TS.back), d: 0.4, s: 1 }, { ...HK(TSM.top), d: 0.45, s: 2 }, { ...HK(TSM.over), d: 0.7, s: 2 }]);
+// low swing from side to side in front of the body: the hips turn, the back heel comes up
+const SS = bar([0.26, -0.5, 0.82], [0.9, -0.36, 0.5], { ...DOWN, turn: 30, hip: [0.12, 1.98, 0], lh: 0.55 }), MID = bar([-0.36, -1.0, 0.5], [0.36, -1.0, 0.5], { ...DOWN, hip: [0, 1.86, -0.14], lean: 12 });
+def('samtola_side_swing', { ...SWING, yaw: 15 }, [{ ...MID, d: 0.6, s: 0 }, { ...SS, d: 0.6, s: 1 }, { ...MID, d: 0.6, s: 0 }, { ...barM(SS), d: 0.6, s: 2 }]);
+// overhead, down to one side and the other: one elbow comes to the ribs, the other arm is stretched
+const SW = bar([0.02, 1.12, 0.12], [0.78, 0.5, 0.04], { Lp: [-1, 0.2, 0.4], Rp: [0.6, -1, 0.1], tilt: 4 });
+def('samtola_overhead_sway', { yaw: 15, base: WIDE }, [{ ...bar([-0.48, 1.2, 0.04], [0.48, 1.2, 0.04]), Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3], d: 0.8, s: 0 }, { ...SW, d: 0.8, s: 1 }, { ...bar([-0.48, 1.2, 0.04], [0.48, 1.2, 0.04]), Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3], d: 0.8, s: 0 }, { ...barM(SW), d: 0.8, s: 2 }]);
+{ const c = M3.samtola_clean.keys, p = M3.samtola_press.keys, RKF = { L: [-0.46, -0.02, 0.46], R: [0.46, -0.02, 0.46] }; // floor to overhead in one go
+def('samtola_clean_press', { yaw: 50 }, [c[0], c[1], { ...c[2], ...RKF, s: 1, d: 0.5 }, { ...p[1], d: 0.9, s: 2 }, { ...c[3], ...RKF, d: 0.8, s: 2 }]); }
+const BACKSQ = { ...bar([-0.52, 0.1, -0.24], [0.52, 0.1, -0.24]), Lp: [-0.6, -1, -0.1], Rp: [0.6, -1, -0.1] };
+def('samtola_back_squat', { yaw: 50 }, squat(1.12, BACKSQ, BACKSQ, { b: { lean: 36 } }));
+const PALMUP = { u: [-1, 0, 0], Lp: [-0.1, -1, -0.5], Rp: [0.1, -1, -0.5] };
+def('samtola_curl', { yaw: 50, base: WIDE }, [{ d: 0.9, s: 0, ...BAR(-1.08, 0.42, 0.42), ...PALMUP }, { d: 0.5, s: 1, ...BAR(-0.12, 0.56, 0.42), ...PALMUP }, { d: 1.2, s: 2, ...BAR(-0.12, 0.56, 0.42), ...PALMUP }]);
+def('samtola_triceps', { yaw: 60, base: WIDE }, [{ d: 1.1, s: 0, ...BAR(1.2, 0.06, 0.4, UPF) }, { d: 0.9, s: 1, ...BAR(0.5, -0.34, 0.4, UPF) }]);
 def('samtola_lunge', { yaw: 55 }, lunge(BAR(-0.4, 0.42), [0, 1, 2])); def('gada_lunge', { yaw: 55 }, lunge(HOLD([0, -0.55, 0.5], [0, 1, 0.02]), [0, 1, 2]));
 const HANG = { L: [-0.6, -1.12, 0.08] };
 def('gada_press', { yaw: 30, base: { ...WIDE, ...HANG } }, [{ d: 1.1, s: 0, R: [0.5, 0.02, 0.32], ur: [0.05, 1, 0], Rp: [0.4, -1, 0.3] }, { d: 0.5, s: 1, R: [0.5, 1.2, 0.05], ur: [0.03, 1, 0], Rp: [1, 0, 0.3], tilt: -3 }, { d: 1.5, s: 2, R: [0.5, 1.2, 0.05], ur: [0.03, 1, 0], Rp: [1, 0, 0.3], tilt: -3 }]);
@@ -162,6 +192,8 @@ def('leg_raise', { yaw: 75, soft: 0.3 }, [{ d: 1.3, s: 0, ...BACK, hip: [0, 0.34
 def('hollow', { yaw: 75 }, [0, 0.03].map(b => ({ d: 1.6, s: 0, W: true, L: [-0.55, 0.62 + b, 0.35], R: [0.55, 0.62 + b, 0.35], Lp: [-1, 0, 0], Rp: [1, 0, 0], hip: [0, 0.34, 0], lean: -72, hb: 1.25, toe: 0, lf: [-0.16, 0.46 + b, 1.84], rf: [0.16, 0.46 + b, 1.84], footR: 20, airL: true, core: 1, Lk: [0, 1, 0.1], Rk: [0, 1, 0.1], nk: [14, 0, 0] })));
 const BR = { ...BACK, lf: [-0.28, 0, 0.92], rf: [0.28, 0, 0.92], Lk: [0, 1, 0.3], Rk: [0, 1, 0.3] };
 def('bridge', { yaw: 75 }, [{ d: 1, s: 0, ...BR, hip: [0, 0.34, 0.02], lean: -90 }, { d: 0.6, s: 1, ...BR, hip: [0, 1.0, 0.1], lean: -122, nk: [30, 0, 0], squeeze: 1 }, { d: 1.4, s: 2, ...BR, hip: [0, 1.0, 0.1], lean: -122, nk: [30, 0, 0], squeeze: 1 }]);
+const LIE = { ...BR, hip: [0, 0.34, 0.02], lean: -90, flat: false, u: [1, 0, 0], bar: true, Lp: [-0.7, 0.5, 0.6], Rp: [0.7, 0.5, 0.6], core: 0.6 }; // on the back, the samtola goes over the head towards the floor
+def('samtola_pullover', { yaw: 75 }, [{ d: 1.5, s: 0, ...LIE, L: [-0.4, 1.5, -1.05], R: [0.4, 1.5, -1.05] }, { d: 0.4, s: 1, ...LIE, L: [-0.4, 0.86, -2.05], R: [0.4, 0.86, -2.05] }, { d: 1.2, s: 2, ...LIE, L: [-0.4, 0.86, -2.05], R: [0.4, 0.86, -2.05] }]);
 def('side_plank', { yaw: 0 }, [0, 0.02].map(b => ({ d: 1.7, s: 0, W: true, hip: [0, 0.78 + b, 0], tilt: 74, tb: 1, hb: 1, R: [1.09, 0.09, 0.66], Rp: [0, -1, -0.3], L: [0.8, 2.66, 0.06], Lp: [-1, 0, 0], lf: [-1.86, 0.2, 0.02], rf: [-1.72, 0.0, -0.06], lh: 0, rh: 0, toe: 0, core: 1, Lk: [0, 0, 1], Rk: [0, 0, 1] })));
 def('skipping', { flow: true, yaw: 25 }, [{ d: 0.22, s: 0, ...both([0.72, -0.78, 0.22], null), hip: [0, 1.98, 0], lh: 0.3, rh: 0.3 }, { d: 0.22, s: 0, ...both([0.74, -0.74, 0.18], null), hip: [0, 2.22, 0], lf: [-0.2, 0.14, 0], rf: [0.2, 0.14, 0], lh: 0.8, rh: 0.8 }].map(k => ({ ...k, Lp: [-0.4, -0.3, -1], Rp: [0.4, -0.3, -1] })));
 const GUARD = { fist: true, L: [-0.2, 0.14, 0.66], R: [0.2, 0.08, 0.5], Lp: [-0.4, -1, 0.1], Rp: [0.4, -1, 0.1], turn: 14 };
