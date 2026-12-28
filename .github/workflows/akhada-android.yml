@@ -28,6 +28,9 @@ jobs:
             apps/akhada/android/app/build/outputs/bundle/release/*.aab
             apps/akhada/android/app/build/outputs/apk/debug/*.apk
             apps/akhada/android/app/build/reports/lint-results-release.html
+      - run: git fetch -q --depth 1 origin 7c36e95060cc17ea4255553654ae527910acde26 || git fetch -q --unshallow; git worktree add /tmp/v12 7c36e95 && cd /tmp/v12/apps/akhada/android && gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: akhada-12, path: /tmp/v12/apps/akhada/android/app/build/outputs/apk/debug/*.apk }
   device:
     needs: build
     runs-on: ubuntu-latest
@@ -39,14 +42,20 @@ jobs:
           - { api: 30, mode: old }
           - { api: 34, mode: full }
           - { api: 36, mode: full }
-          - { api: 34, mode: try-no3d }
-          - { api: 34, mode: try-linear }
+          - { api: 34, mode: full, app: v12, n: 1 }
+          - { api: 34, mode: full, app: v12, n: 2 }
+          - { api: 34, mode: full, app: v12, n: 3 }
+          - { api: 34, mode: full, app: v13, n: 1 }
+          - { api: 34, mode: full, app: v13, n: 2 }
+          - { api: 34, mode: full, app: v13, n: 3 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
         with: { name: akhada-app, path: out }
+      - uses: actions/download-artifact@v4
+        with: { name: akhada-12, path: out12 }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -59,13 +68,13 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
-          pre-emulator-launch-script: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q gdb >/dev/null; (sh apps/akhada/test/hang.sh > hang.txt 2>&1 &)
-          script: timeout 420 node apps/akhada/test/device.mjs $(find out -name '*debug.apk') shots ${{ matrix.mode }}
+          pre-emulator-launch-script: grep -m1 'model name' /proc/cpuinfo; sudo sysctl -w kernel.core_pattern='|/usr/bin/dd of=/tmp/core bs=1M'
+          script: timeout 420 node apps/akhada/test/device.mjs $(find out${{ matrix.app == 'v12' && '12' || '' }} -name '*debug.apk') shots ${{ matrix.mode }}
       - name: Why the emulator stopped
         if: failure()
-        run: free -m; df -h /; sudo dmesg | grep -iE 'oom|out of memory|killed process|segfault|qemu|trap' | tail -20 || true; tail -40 hang-mem.txt; cat hang.txt
+        run: free -m; df -h /; sudo dmesg | grep -iE 'oom|out of memory|killed process|segfault|qemu|trap' | tail -20 || true; ls -l /tmp/core; sudo apt-get update -q >/dev/null; sudo apt-get install -y -q gdb >/dev/null; sudo gdb -batch -ex 'set pagination off' -ex 'bt 40' -ex 'x/8i $pc' -ex 'info registers' /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless /tmp/core 2>&1 | grep -v 'New LWP' | cut -c1-220 | tail -90
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: device-${{ matrix.api }}-${{ matrix.mode }}
+          name: device-${{ matrix.api }}-${{ matrix.mode }}-${{ matrix.app }}${{ matrix.n }}
           path: shots
