@@ -39,6 +39,8 @@ jobs:
           - { api: 30, mode: old }
           - { api: 34, mode: full }
           - { api: 36, mode: full }
+          - { api: 34, mode: try-no3d }
+          - { api: 34, mode: try-linear }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,12 +59,13 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
+          pre-emulator-launch-script: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q gdb >/dev/null; (sh apps/akhada/test/hang.sh > hang.txt 2>&1 &)
           script: timeout 420 node apps/akhada/test/device.mjs $(find out -name '*debug.apk') shots ${{ matrix.mode }}
       - name: Why the emulator stopped
         if: failure()
-        run: free -m; df -h /; sudo dmesg | grep -iE 'oom|out of memory|killed process|segfault|qemu|trap' | tail -20 || true
+        run: free -m; df -h /; sudo dmesg | grep -iE 'oom|out of memory|killed process|segfault|qemu|trap' | tail -20 || true; tail -40 hang-mem.txt; cat hang.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: device-${{ matrix.api }}
+          name: device-${{ matrix.api }}-${{ matrix.mode }}
           path: shots

@@ -34,6 +34,11 @@ try {
   sh('input keyevent 3'); for (let i = 0; i < 20; i++) { const load = parseFloat(sh('cat /proc/loadavg')); if (load < 3 && !/Not Responding/.test(sh('dumpsys window | grep mCurrentFocus'))) break; if (/Not Responding/.test(sh('dumpsys window | grep mCurrentFocus'))) sh('am force-stop com.google.android.apps.nexuslauncher'); await sleep(3000); }
   say('  load before start:', sh('cat /proc/loadavg'));
   sh(`am start -W -n ${PKG}/.MainActivity`); await connect();
+  if (/^try-/.test(process.argv[4])) { // looking for the cause of a graphics hang: the same walk with one thing changed
+    const src = process.argv[4] === 'try-no3d' ? `const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : o.call(this, t, ...a); };`
+      : `const o = WebGLRenderingContext.prototype.shaderSource; WebGLRenderingContext.prototype.shaderSource = function (s, t) { const n = t.replace(/float ql=[^]*?ballooning/, 'vec3 q=lin, n=aN;//'); if (n !== t) window.__swapped = 1; return o.call(this, s, n); };`;
+    ws.send(JSON.stringify({ id: ++n, method: 'Page.enable' })); ws.send(JSON.stringify({ id: ++n, method: 'Page.addScriptToEvaluateOnNewDocument', params: { source: src } })); await sleep(500); await js('location.reload()'); await sleep(4000); say('  changed:', process.argv[4], await js('window.__swapped'));
+  }
   if (process.argv[4] === 'old') { // a phone whose WebView was never updated must get a clear message, not an empty screen
     await until(`/WebView/.test(document.getElementById('app').textContent)`, 40000, 'very old WebView: asks to update'); shot('old'); throw null;
   }
