@@ -3,7 +3,7 @@
 // so the count is worked out from the coach's speed and always marked as "about" (est: true).
 import { _t } from './i18n.js';
 import { MOVES } from './moves.js';
-import { AK, saveAK, today } from './plan.js';
+import { AK, saveAK, today, mine } from './plan.js';
 import { cycle3 } from './motion3.js';
 
 export const TIMER_SPEED = 0.8; // how fast the man on the screen moves during timer sets (session.js uses the same number)
@@ -18,7 +18,7 @@ export const KG_STEP = { club: 0.5, karla: 0.5, mudgar: 0.5, gada: 0.5, samtola:
 export function setKg(eq, kg) { AK.kg = { ...(AK.kg || {}), [eq]: Math.max(0, Math.min(60, Math.round(kg * 2) / 2)) }; saveAK(); }
 
 // weights typed in after the workout: complete today's entries that had none
-export function fillKg() { for (const s of AK.sessions) if (s.d === today()) for (const l of linesOf(s)) if (l.mv.eq !== 'none' && !l.kg && kgOf(l.mv.eq)) s.kg = { ...(s.kg || {}), [l.mv.eq]: kgOf(l.mv.eq) }; saveAK(); }
+export function fillKg() { for (const s of mine()) if (s.d === today()) for (const l of linesOf(s)) if (l.mv.eq !== 'none' && !l.kg && kgOf(l.mv.eq)) s.kg = { ...(s.kg || {}), [l.mv.eq]: kgOf(l.mv.eq) }; saveAK(); }
 
 const NOLOG = (mv) => !mv || mv.sec.includes('recovery') && mv.id !== 'surya' && mv.id !== 'walk' && mv.id !== 'bridge';
 // one saved workout → its lines
@@ -44,7 +44,7 @@ export function byDay(sessions) { const m = new Map(); for (const s of sessions)
 // something done away from the app, typed in by hand
 export function addManual(id, reps, kg) {
   const mv = MOVES[id]; if (!mv || !(reps > 0)) return null;
-  const s = { d: today(), t: Date.now(), day: 'manual', name: _t('खुद लिखा'), mins: 0, manual: true, moves: { [id]: { sets: [{ reps: Math.round(reps), form: 1, target: 0, typed: true }] } }, kg: mv.eq !== 'none' ? { [mv.eq]: kg } : {}, stopped: false, lv: AK.level };
+  const s = { d: today(), t: Date.now(), day: 'manual', name: _t('खुद लिखा'), who: AK.name, mins: 0, manual: true, moves: { [id]: { sets: [{ reps: Math.round(reps), form: 1, target: 0, typed: true }] } }, kg: mv.eq !== 'none' ? { [mv.eq]: kg } : {}, stopped: false, lv: AK.level };
   AK.sessions.push(s); saveAK(); return s;
 }
 export const num = (n) => (Math.round(n * 10) / 10).toLocaleString('en-IN');

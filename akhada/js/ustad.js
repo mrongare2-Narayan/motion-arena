@@ -3,9 +3,9 @@
 // stale lines are dropped, safety lines cut in. Mute is saved.
 // Coaching: counts reps out loud, pushes when you slow down ("चलो, आखिरी है!"), praises extra reps,
 // and NEVER pushes for more when the form is poor.
-import { _t } from './i18n.js';
+import { _t, isEn, HI } from './i18n.js';
 import { S } from './engine.js';
-import { speak, cancelSpeech, canSpeak } from './speech.js';
+import { speak, cancelSpeech, canSpeak, latin } from './speech.js';
 import { AK, saveAK } from './plan.js';
 
 const NUM = [_t('शून्य'), _t('एक'), _t('दो'), _t('तीन'), _t('चार'), _t('पाँच'), _t('छह'), _t('सात'), _t('आठ'), _t('नौ'), _t('दस'), _t('ग्यारह'), _t('बारह'), _t('तेरह'), _t('चौदह'), _t('पंद्रह'), _t('सोलह'), _t('सत्रह'), _t('अठारह'), _t('उन्नीस'), _t('बीस'), _t('इक्कीस'), _t('बाईस'), _t('तेईस'), _t('चौबीस'), _t('पच्चीस'), _t('छब्बीस'), _t('सत्ताईस'), _t('अट्ठाईस'), _t('उनतीस'), _t('तीस')];
@@ -14,10 +14,21 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // pri: 5 safety · 4 setup/position · 3 not counted / form · 2 push · 1 count / praise
 export class Voice {
-  constructor() { this.q = []; this.speaking = false; this.cur = null; this.t = 0; this.lastSaid = new Map(); this.onLine = null; this.until = 0; }
+  constructor() { this.q = []; this.speaking = false; this.cur = null; this.t = 0; this.lastSaid = new Map(); this.onLine = null; this.until = 0; this.named = -99; this.owned = -99; this.bag = []; }
   get muted() { return !!AK.mute || !S.voice; }
   toggleMute() { AK.mute = !AK.mute; saveAK(); if (AK.mute) this.stop(); return AK.mute; }
   stop() { this.q = []; cancelSpeech(); this.speaking = false; this.cur = null; }
+  // call(text): the same line with the name of the person in front, "मोहित, एक और, चलो!". chance < 1: only now and then, and not twice in a row
+  call(text, chance = 1) {
+    if (!AK.name || !text || (chance < 1 && (this.t - this.named < 7 || Math.random() > chance))) return text;
+    this.named = this.t; return `${isEn && HI.test(AK.name) && !HI.test(text) ? latin(AK.name) : AK.name}, ${text}`;
+  }
+  // own(): one of the lines the user wrote, in random order (every line once before any comes back); null when it is too soon for another
+  own(gap = 14) {
+    if (!AK.lines.length || this.t - this.owned < gap) return null;
+    if (!this.bag.length) { this.bag = AK.lines.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); if (this.bag.length > 1 && this.bag[0] === this.lastOwn) this.bag.push(this.bag.shift()); }
+    this.owned = this.t; this.lastOwn = this.bag.shift(); return this.call(this.lastOwn, 0.6);
+  }
   // say(text, pri, opt): opt.key de-duplicates (same key not repeated within opt.gap seconds), opt.ttl drops stale lines
   say(text, pri = 2, opt = {}) {
     if (!text) return;
@@ -64,7 +75,7 @@ export class SetCoach {
     const counted = e.q === 'good' || e.q === 'ok';
     this.recent.push(counted && e.q === 'good' ? 1 : counted ? 0.6 : 0); if (this.recent.length > 4) this.recent.shift();
     if (!counted) {
-      this.v.say(e.hi || _t('ये गिनती में नहीं'), 3, { key: 'nc' + (e.hi || ''), gap: 2 });
+      this.v.say(this.v.call(e.hi || _t('ये गिनती में नहीं'), 0.4), 3, { key: 'nc' + (e.hi || ''), gap: 2 });
       return;
     }
     if (this.lastRep) this.times.push(this.t - this.lastRep);
@@ -72,7 +83,7 @@ export class SetCoach {
     if (this.full) return; // enough extra reps: the set is closing
     if (this.done) { // extra reps after the target
       this.extra++;
-      this.v.say(this.extra >= this.maxExtra ? _t('शाबाश पहलवान! बस, अब आराम।') : pick(EXTRA), 2, { gap: 0 });
+      this.v.say(this.extra >= this.maxExtra ? this.v.call(_t('शाबाश पहलवान! बस, अब आराम।')) : this.v.call(pick(EXTRA)), 2, { gap: 0 });
       this.extraUntil = this.t + (this.extra >= this.maxExtra ? 1.5 : 5);
       if (this.extra >= this.maxExtra) this.full = true;
       return;
@@ -81,14 +92,16 @@ export class SetCoach {
     if (left <= 0) {
       this.done = true;
       const good = this.form() >= 0.8;
-      if (good && this.allowExtra) { this.v.say(_t('शाबाश! सेट पूरा। बढ़िया फ़ॉर्म, एक और हो सकता है?'), 2, { gap: 0 }); this.extraOpen = true; this.extraUntil = this.t + 6; }
-      else { this.v.say(good ? _t('शाबाश! सेट पूरा।') : _t('सेट पूरा। अगली बार फ़ॉर्म और साफ़।'), 2, { gap: 0 }); this.extraUntil = this.t + 1.2; }
+      if (good && this.allowExtra) { this.v.say(this.v.call(_t('शाबाश! सेट पूरा। बढ़िया फ़ॉर्म, एक और हो सकता है?')), 2, { gap: 0 }); this.extraOpen = true; this.extraUntil = this.t + 6; }
+      else { this.v.say(this.v.call(good ? _t('शाबाश! सेट पूरा।') : _t('सेट पूरा। अगली बार फ़ॉर्म और साफ़।')), 2, { gap: 0 }); this.extraUntil = this.t + 1.2; }
       return;
     }
-    if (left === 1) this.v.say(_t`${numHi(reps)}। आखिरी है, चलो!`, 2, { gap: 0 });
-    else if (left === 2) this.v.say(_t`${numHi(reps)}। बस दो और!`, 2, { gap: 0 });
+    const n = (x) => `${numHi(reps)}${isEn ? '.' : '।'} ${x}`, half = reps === Math.ceil(this.target / 2) && this.target >= 6 && this.form() >= 0.6 ? this.v.own() : null;
+    if (left === 1) this.v.say(n(this.v.call(_t('आखिरी है, चलो!'))), 2, { gap: 0 });
+    else if (left === 2) this.v.say(n(this.v.call(_t('बस दो और!'))), 2, { gap: 0 });
+    else if (half) this.v.say(n(half), 2, { gap: 0 });
     else if (e.q === 'ok' && e.hi) this.v.say(_t`${numHi(reps)}। ${e.hi}`, 2, { gap: 0 });
-    else if (reps % 5 === 0) this.v.say(_t`${numHi(reps)}। ${pick(PRAISE)}`, 1, { gap: 0 });
+    else if (reps % 5 === 0) this.v.say(n(this.v.call(pick(PRAISE))), 1, { gap: 0 });
     else this.v.say(numHi(reps), 1, { gap: 0, ttl: 1.2 });
   }
   form() { return this.recent.length ? this.recent.reduce((a, b) => a + b, 0) / this.recent.length : 1; }
@@ -100,9 +113,9 @@ export class SetCoach {
     const idle = this.t - (this.lastRep || 0), limit = Math.max(4, avg * 2.2);
     if (idle > limit && this.t - this.pushT > Math.max(4, avg * 1.5)) {
       this.pushT = this.t;
-      if (this.form() < 0.55 && this.recent.length >= 2) { this.v.say(_t('आराम से। पहले फ़ॉर्म, फिर गिनती।'), 3, { key: 'formfirst', gap: 10 }); return; }
+      if (this.form() < 0.55 && this.recent.length >= 2) { this.v.say(this.v.call(_t('आराम से। पहले फ़ॉर्म, फिर गिनती।')), 3, { key: 'formfirst', gap: 10 }); return; }
       const left = this.target - reps;
-      this.v.say(left === 1 ? _t('चलो, आखिरी है!') : left === 2 ? _t('बस दो और!') : pick(PUSH), 2, { key: 'push', gap: 3 });
+      this.v.say((Math.random() < 0.5 && this.v.own()) || this.v.call(left === 1 ? _t('चलो, आखिरी है!') : left === 2 ? _t('बस दो और!') : pick(PUSH)), 2, { key: 'push', gap: 3 });
     }
   }
   // set finished? (target reached and the extra window closed)

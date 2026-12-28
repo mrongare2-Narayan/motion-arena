@@ -4,10 +4,29 @@ import { MOVES, LEVELS } from './moves.js';
 import './library2.js';
 
 const KEY = 'akhada_app';
-const DEF = () => ({ v: 1, ok18: false, lang: null, level: 1, mute: false, marker: null, model: 'auto', cam: 'user', sessions: [], prog: {}, pain: [], dir: {}, kg: {}, seenSetup: false, lvlAsk: 0 });
+const DEF = () => ({ v: 1, ok18: false, lang: null, level: 1, mute: false, marker: null, model: 'auto', cam: 'user', sessions: [], prog: {}, pain: [], dir: {}, kg: {}, seenSetup: false, lvlAsk: 0, name: '', names: [], lines: [] });
 export const AK = (() => { try { return { ...DEF(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return DEF(); } })();
 export function saveAK() { try { localStorage.setItem(KEY, JSON.stringify(AK)); } catch (e) { } }
 export function wipeAK() { try { localStorage.removeItem(KEY); localStorage.removeItem('akhada_settings'); } catch (e) { } }
+
+// ---------- who is training: the coach uses this name; every person has their own log ----------
+export const NAME_MAX = 20, LINE_MAX = 80, LINES_MAX = 10;
+const clean = (x, n) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, n).trim();
+const whoOf = (s) => s.who || AK.names[0] || ''; // workouts from before the first name belong to the first person
+export const mine = () => AK.sessions.filter(s => whoOf(s) === AK.name);
+export function pickName(n) { if (AK.names.includes(n)) { AK.name = n; saveAK(); } }
+export function addName(x) { const n = clean(x, NAME_MAX); if (!n) return false; if (!AK.names.includes(n)) AK.names.push(n); AK.name = n; saveAK(); return true; }
+export function renameTo(x) { // corrects the current name; the log moves with it
+  const n = clean(x, NAME_MAX), old = AK.name; if (!n || !old) return false; if (n === old) return true; if (AK.names.includes(n)) return false;
+  for (const s of AK.sessions) if (whoOf(s) === old) s.who = n;
+  AK.names[AK.names.indexOf(old)] = n; AK.name = n; saveAK(); return true;
+}
+export function removeName(n) { // with that person's log
+  AK.sessions = AK.sessions.filter(s => whoOf(s) !== n); for (const s of AK.sessions) s.who = whoOf(s);
+  AK.names = AK.names.filter(x => x !== n); AK.name = AK.names[0] || ''; saveAK();
+}
+export function addLine(x) { const t = clean(x, LINE_MAX); if (!t || AK.lines.includes(t) || AK.lines.length >= LINES_MAX) return false; AK.lines.push(t); saveAK(); return true; }
+export function removeLine(i) { AK.lines.splice(i, 1); saveAK(); }
 
 const DAY = 86400000;
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -24,8 +43,8 @@ export function formOf(sessions) {
 // 5+ sessions at this level with clean form and no recent pain → offer the next level (asked again only after 5 more)
 export function canLevelUp() {
   const lv = level(); if (lv >= LEVELS.length || recentPain().length) return false;
-  if (AK.sessions.length - (AK.lvlAsk || 0) < 5) return false;
-  const last = AK.sessions.slice(-5); if (last.some(s => s.lv !== lv || s.stopped)) return false;
+  const all = mine(); if (all.length < 5 || AK.sessions.length - (AK.lvlAsk || 0) < 5) return false;
+  const last = all.slice(-5); if (last.some(s => s.lv !== lv || s.stopped)) return false;
   const f = formOf(last); return f != null && f >= 0.8;
 }
 
@@ -73,8 +92,8 @@ export const programOf = (id) => PROGRAMS.find(p => p.id === id);
 // Suggested workout: take turns between the body-weight programmes plus any equipment programme the user has done
 // before (so nobody is asked what they own). Longest-not-done first; a finished programme is not suggested twice a day.
 export function suggested() {
-  const last = (id) => AK.sessions.reduce((a, s, i) => (s.day === id && !s.stopped ? i + 1 : a), 0);
-  const used = new Set(AK.sessions.map(s => s.day));
+  const ss = mine(), last = (id) => ss.reduce((a, s, i) => (s.day === id && !s.stopped ? i + 1 : a), 0);
+  const used = new Set(ss.map(s => s.day));
   const pool = PROGRAMS.filter(p => (p.eq === 'none' || used.has(p.id)) && level() >= (p.min || 1));
   return pool.reduce((b, p) => (last(p.id) < last(b.id) ? p : b));
 }
@@ -121,7 +140,7 @@ export function planSecs(plan) {
 
 // ---------- saving a session ----------
 export function saveSession(rec) {
-  const s = { d: today(), t: Date.now(), day: rec.day, name: rec.name, mins: Math.max(1, Math.round(rec.secs / 60)), moves: rec.moves, stopped: !!rec.stopped, lv: rec.lv, kg: { ...(AK.kg || {}) } };
+  const s = { d: today(), t: Date.now(), day: rec.day, name: rec.name, mins: Math.max(1, Math.round(rec.secs / 60)), moves: rec.moves, stopped: !!rec.stopped, lv: rec.lv, who: AK.name, kg: { ...(AK.kg || {}) } };
   AK.sessions.push(s); if (AK.sessions.length > 400) AK.sessions.shift();
   for (const [id, x] of Object.entries(rec.moves)) {
     const mv = MOVES[id]; if (!mv || mv.kind === 'hold' || mv.mode === 'timer') continue;
@@ -141,7 +160,7 @@ export function weekStart(now = new Date()) { const m = new Date(now); m.setDate
 // muscles trained this week (Mon–Sun) → load per muscle (for the body map)
 export function weekLoad() {
   const from = today(weekStart()), load = {};
-  for (const s of AK.sessions) {
+  for (const s of mine()) {
     if (s.d < from) continue;
     for (const [id, x] of Object.entries(s.moves || {})) {
       const mv = MOVES[id]; if (!mv || !mv.mus) continue;
@@ -160,7 +179,7 @@ export function rolesOf(load) {
 }
 // days trained in a row; one rest day in between does not break it
 export function streak() {
-  const days = new Set(AK.sessions.map(s => s.d)), d = new Date(); let n = 0, gap = 0;
+  const days = new Set(mine().map(s => s.d)), d = new Date(); let n = 0, gap = 0;
   for (let i = 0; i < 400; i++) {
     if (days.has(today(d))) { n++; gap = 0; } else if (i > 0 && ++gap > 1) break;
     d.setDate(d.getDate() - 1);

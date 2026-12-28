@@ -72,7 +72,7 @@ def('mudgar_carry', { flow: true, yaw: 40, base: { ...SHOULDER } }, [
 const squat = (low, x0, x1, o = {}) => [{ d: 1.25, s: 0, ...WIDE, ...x0, ...(o.a || {}) }, { d: 1.0, s: 1, lf: [-0.42, 0, 0], rf: [0.42, 0, 0], hip: [0, low, -0.52], lean: 34, nk: [-22, 0, 0], toe: 20, core: 0.6, ...x1, ...(o.b || {}) }];
 def('gada_squat', { yaw: 50 }, squat(1.12, SHOULDER, SHOULDER));
 def('mudgar_squat', { yaw: 50 }, squat(1.12, HOLD([0, -0.5, 0.44], [0, 1, 0.02]), HOLD([0, -0.5, 0.46], [0, 1, 0.02])));
-const BAR = (y, z, w = 0.4, p) => ({ L: [-w, y, z], R: [w, y, z], u: [1, 0, 0], ...(p || DOWN) });
+const BAR = (y, z, w = 0.4, p) => ({ L: [-w, y, z], R: [w, y, z], u: [1, 0, 0], bar: true, ...(p || DOWN) });
 def('samtola_squat', { yaw: 50 }, squat(1.12, BAR(-0.14, 0.38), BAR(-0.16, 0.4)));
 const RACK = BAR(-0.02, 0.36, 0.46, { Lp: [-0.25, -0.55, 1], Rp: [0.25, -0.55, 1] });
 def('samtola_front_squat', { yaw: 50 }, squat(1.08, RACK, RACK, { b: { lean: 24 } }));
@@ -82,16 +82,16 @@ def('samtola_press', { yaw: 35 }, [{ d: 1.1, s: 0, ...WIDE, ...BAR(0.02, 0.36, 0
 const HINGE = { hip: [0, 1.82, -0.48], lean: 66, hb: 0.92, nk: [-26, 0, 0] };
 def('samtola_row', { yaw: 65 }, [{ d: 0.9, s: 0, ...HINGE, ...BAR(-0.5, 1.02, 0.42) }, { d: 0.35, s: 1, ...HINGE, ...BAR(-0.62, 0.32, 0.42, { Lp: [-0.5, 0.1, -1], Rp: [0.5, 0.1, -1] }) }, { d: 1.3, s: 2, ...HINGE, ...BAR(-0.62, 0.32, 0.42, { Lp: [-0.5, 0.1, -1], Rp: [0.5, 0.1, -1] }) }]);
 def('samtola_clean', { yaw: 60 }, [{ d: 0.7, s: 0, hip: [0, 1.6, -0.5], lean: 58, hb: 0.92, nk: [-26, 0, 0], ...BAR(-0.6, 0.95, 0.42, { Lp: [-1, 0, -0.4], Rp: [1, 0, -0.4] }) },
-  { d: 0.35, s: 1, hip: [0, 2.12, 0], lh: 0.55, rh: 0.55, ...BAR(-0.42, 0.34, 0.42, { Lp: [-1, 0.5, 0], Rp: [1, 0.5, 0] }), squeeze: 1 }, { d: 0.9, s: 2, hip: [0, 1.9, -0.12], ...RACK }, { d: 1.2, s: 2, ...STAND, ...RACK }]);
+  { d: 0.35, s: 1, hip: [0, 2.12, 0], lh: 0.55, rh: 0.55, ...BAR(-0.42, 0.34, 0.42, { Lp: [-1, 0.5, 0], Rp: [1, 0.5, 0] }), squeeze: 1 }, { d: 0.9, s: 2, hip: [0, 1.9, -0.12], ...RACK, Lp: [-0.5, -1, 0.3], Rp: [0.5, -1, 0.3] }, { d: 1.2, s: 2, ...STAND, ...RACK, Lp: [-0.5, -1, 0.3], Rp: [0.5, -1, 0.3] }]);
 const halo = (L, R, u, x) => ({ L, R, u, ...x });
 def('samtola_halo', { flow: true, yaw: 35, base: WIDE }, [
   { d: 0.8, s: 0, ...halo([-0.3, -0.35, 0.5], [0.3, -0.35, 0.5], [1, 0, 0], DOWN) },
   { d: 0.6, s: 1, ...halo([0.18, 0.42, 0.52], [0.66, 0.36, 0.06], [0.7, -0.08, -0.7], { Lp: [0, 0.2, 1], Rp: [1, 0.3, 0.3] }), turn: 4 },
   { d: 0.8, s: 1, ...halo([-0.32, 0.5, -0.3], [0.32, 0.5, -0.3], [1, 0, 0], UPF) },
   { d: 0.6, s: 2, ...halo([-0.66, 0.36, 0.06], [-0.18, 0.42, 0.52], [0.7, 0.08, 0.7], { Lp: [-1, 0.3, 0.3], Rp: [0, 0.2, 1] }), turn: -4 }]);
-const BACKBAR = { L: [-0.78, 0.1, -0.24], R: [0.78, 0.1, -0.24], u: [1, 0, 0], Lp: [-0.5, -1, -0.2], Rp: [0.5, -1, -0.2] };
+const BACKBAR = { L: [-0.78, 0.1, -0.24], R: [0.78, 0.1, -0.24], u: [1, 0, 0], bar: true, Lp: [-0.5, -1, -0.2], Rp: [0.5, -1, -0.2] };
 def('samtola_twist', { yaw: 20, base: { ...WIDE, ...BACKBAR } }, [{ d: 0.9, s: 0 }, { d: 0.9, s: 1, turn: 38 }, { d: 0.9, s: 0 }, { d: 0.9, s: 2, turn: -38 }]);
-const OVER = { L: [-0.48, 1.22, 0.02], R: [0.48, 1.22, 0.02], Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] };
+const OVER = { bar: true, L: [-0.48, 1.22, 0.02], R: [0.48, 1.22, 0.02], Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] };
 def('samtola_side_bend', { yaw: 10, base: { ...WIDE, ...OVER, u: [1, 0, 0] } }, [{ d: 1.1, s: 0 }, { d: 0.9, s: 1, tilt: 22, u: [0.93, -0.37, 0], hip: [-0.1, 1.99, 0] }, { d: 1.1, s: 0 }, { d: 0.9, s: 2, tilt: -22, u: [0.93, 0.37, 0], hip: [0.1, 1.99, 0] }]);
 const lunge = (x, st) => { const top = { ...STAND, ...x }, low = { lf: [-0.24, 0, 0.85], rf: [0.24, 0, -0.78], rh: 0.95, hip: [0, 1.22, 0.0], lean: 6, toe: 3, ...x }; // left leg, then right leg
   return [{ d: 0.9, s: st[0], ...top, lf: [-0.24, 0, 0], rf: [0.24, 0, 0] }, { d: 0.9, s: st[1], ...low }, { d: 0.9, s: st[2], ...top, lf: [-0.24, 0, 0], rf: [0.24, 0, 0] }, { d: 0.9, s: st[1], ...low, lf: [-0.24, 0, -0.78], rf: [0.24, 0, 0.85], lh: 0.95, rh: 0 }]; };
@@ -108,14 +108,16 @@ const big = [ // full circle out and up, then a small circle behind the head, an
   { d: 0.34, s: 3, R: [0.98, 0.98, 0.06], ur: [0.62, 0.78, 0.0], Rp: [1, 0, 0.2] }, { d: 0.42, s: 3, R: [1.55, -0.02, 0.12], ur: [1, -0.05, 0.05], Rp: [0.2, -1, -0.4] }];
 const alt = (ks) => [...ks.map(k => ({ ...k, ...LC })), ...ks.map(k => mirror({ ...k, ...LC }))];
 def('club_circle', { ...SWING, yaw: 20 }, alt(big));
-def('club_pendulum', { ...SWING, yaw: 60 }, [{ d: 0.8, s: 0, ...both([0.5, -1.06, -0.32], [0.02, -0.8, -0.6]) }, { d: 0.8, s: 1, ...both([0.42, -0.02, 1.15], [0, 0.35, 0.94]) }]);
+const PEN = { Lp: [-1, -0.2, -0.3], Rp: [1, -0.2, -0.3] };
+{ const at = (d, s, a, R = 1.24) => ({ d, s, ...both([0.56, -Math.cos(a) * R, Math.sin(a) * R], [0.02, -Math.cos(a), Math.sin(a)], PEN) }); // straight arms on an arc around the shoulder
+def('club_pendulum', { ...SWING, yaw: 60 }, [at(0.34, 0, -0.5, 1.22), at(0.28, 0, 0), at(0.28, 1, 0.8), at(0.4, 1, 1.5), at(0.28, 1, 0.8), at(0.28, 0, 0)]); }
 const mill = [{ d: 0.4, s: 0, R: [0.3, -0.12, 0.62], ur: [-0.1, 0.98, 0.15], Rp: [0.6, -1, 0] }, { d: 0.4, s: 1, R: [0.12, 0.42, 0.34], ur: [-0.7, 0.35, -0.6], Rp: [0.6, 0.3, 1] }, { d: 0.4, s: 1, R: [0.34, 0.46, -0.06], ur: [-0.1, -0.95, -0.32], Rp: [0.8, 0.8, 0.5] },
   { d: 0.4, s: 1, R: [0.66, 0.46, 0], ur: [0.85, -0.15, -0.5], Rp: [0.95, 0.5, 0.4] }, { d: 0.4, s: 2, R: [1.35, 0.2, 0.42], ur: [0.92, 0.3, 0.2], Rp: [0.3, -1, -0.3] }, { d: 0.4, s: 2, R: [0.86, -0.62, 0.72], ur: [0.4, -0.55, 0.72], Rp: [0.5, -1, -0.3] }];
 def('club_mills', { ...SWING, yaw: 25 }, [...mill.map(k => ({ ...k, ...LC })), ...mill.map(k => ({ ...mirror({ ...k, ...LC }), s: 3 }))]);
 def('flow_clubs', { ...SWING, yaw: 20 }, [...alt(big).map(k => ({ ...k, s: 0 })), ...M3.club_mills.keys.map(k => ({ ...k, s: 1 }))]);
 def('club_cast', { ...SWING, yaw: 40 }, alt([{ d: 0.5, s: 0, R: [0.4, -0.3, 0.55], ur: [0.05, 0.98, 0.1], Rp: [0.4, -1, 0] }, { d: 0.45, s: 1, R: [0.44, 0.3, 0.2], ur: [0, 0.2, -0.98], Rp: [0.5, 0, 1] }, { d: 0.45, s: 1, R: [0.4, 0.46, -0.08], ur: [-0.05, -0.95, -0.3], Rp: [0.6, 0.8, 0.6] }, { d: 0.35, s: 2, R: [0.44, 0.75, 0.25], ur: [0, 0.35, -0.94], Rp: [0.6, 0.3, 0.9] }, { d: 0.5, s: 2, R: [0.46, 0.78, 0.86], ur: [0, 0.75, 0.66], Rp: [0.8, -0.6, 0.2] }]));
 const wheel = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2, i / n));
-def('club_front_circles', { ...SWING, yaw: 65 }, wheel(8, (a, k) => ({ d: 0.3, s: k < 0.12 ? 0 : k < 0.6 ? 1 : 2, ...both([0.56 + 0.22 * Math.max(0, -Math.sin(a)), -1.12 * Math.cos(a), 1.02 * Math.sin(a) * (Math.sin(a) < 0 ? 0.55 : 1)], [0.1, -Math.cos(a), Math.sin(a)], { Rp: [0.6, -0.6, -0.5], Lp: [-0.6, -0.6, -0.5] }) })));
+def('club_front_circles', { ...SWING, yaw: 65 }, wheel(8, (a, k) => ({ d: 0.3, s: k < 0.12 ? 0 : k < 0.6 ? 1 : 2, ...both([0.56 + 0.22 * Math.max(0, -Math.sin(a)), -1.25 * Math.cos(a), 1.25 * Math.sin(a) * (Math.sin(a) < 0 ? 0.62 : 1)], [0.1, -Math.cos(a), Math.sin(a)], { Rp: [0.6, 0.6, -0.6], Lp: [-0.6, 0.6, -0.6] }) })));
 def('club_side_circles', { ...SWING, yaw: 10 }, wheel(8, (a, k) => ({ d: 0.32, s: k < 0.12 ? 0 : k < 0.6 ? 1 : 2, ...both([1.25 + 0.3 * Math.sin(a), -0.3 * Math.cos(a) + 0.05, 0.1], [Math.sin(a) * 0.95 + 0.1, -Math.cos(a), 0.05], { Rp: [0, -1, -0.5], Lp: [0, -1, -0.5] }) })));
 def('club_parallel', { ...SWING, yaw: 10 }, wheel(10, (a, k) => { const x = -Math.sin(a), y = -Math.cos(a), u = [x, y, 0.12]; return { d: 0.3, s: k < 0.35 ? 0 : k < 0.65 ? 1 : 2, R: [0.42 + 0.78 * x, 0.02 + 1.0 * y, 0.5], L: [-0.42 + 0.78 * x, 0.02 + 1.0 * y, 0.5], ur: u, ul: u, turn: 10 * x, Rp: [0.5, -0.9, -0.2], Lp: [-0.5, -0.9, -0.2] }; }));
 def('club_alt', { ...SWING, yaw: 20 }, wheel(8, (a, k) => { const f = (t) => ({ p: [0.62 + 0.9 * Math.max(0, Math.sin(t)) + 0.05, -1.1 * Math.cos(t), 0.14 + 0.5 * Math.max(0, -Math.sin(t))], u: [Math.sin(t) * (Math.sin(t) > 0 ? 1 : 0.25), -Math.cos(t), 0.1 + 0.6 * Math.max(0, -Math.sin(t))] }), r = f(a), l = f(a + Math.PI); return { d: 0.36, s: k < 0.5 ? 0 : 1, R: r.p, ur: r.u, L: flipV(l.p), ul: flipV(l.u) }; }));
@@ -148,39 +150,40 @@ def('baithak_support', { yaw: 50, prop: 'rail' }, squat(1.12, SUP(), SUP(), { a:
 def('wall_sit', { yaw: 60, prop: 'wall' }, [{ d: 1.8, s: 0, hip: [0, 1.13, -0.05], lean: 0, lf: [-0.3, 0, 0.88], rf: [0.3, 0, 0.88], L: [-0.4, -0.78, 0.55], R: [0.4, -0.78, 0.55], core: 0.6 }, { d: 1.8, s: 0, hip: [0, 1.12, -0.05], lf: [-0.3, 0, 0.88], rf: [0.3, 0, 0.88], L: [-0.4, -0.78, 0.55], R: [0.4, -0.78, 0.55], core: 0.7 }]);
 const CR = { hip: [0, 0.86, -0.2], lean: 76, hb: 0.8, lh: 1, rh: 1, lf: [-0.3, 0, -0.1], rf: [0.3, 0, -0.1], ...FL(0.46, 1.02), nk: [-10, 0, 0] };
 def('sapate', { yaw: 65, soft: 0.6 }, [{ d: 0.8, s: 0, ...TOP }, { d: 0.6, s: 0, ...DEEP }, { d: 0.6, s: 1, ...CR }, { d: 0.7, s: 1, ...V }, { d: 0.35, s: 2, ...LOW }, { d: 0.6, s: 2, ...DIP }, { d: 0.8, s: 2, ...COBRA }, { d: 0.7, s: 2, ...V }, { d: 0.7, s: 3, ...CR }]);
-def('surya', { yaw: 65 }, [{ d: 1.8, s: 0, ...STAND, L: [-0.05, -0.36, 0.42], R: [0.05, -0.36, 0.42], Lp: [-1, -0.3, 0], Rp: [1, -0.3, 0], wr: [0, 0.9, -0.2] }, { d: 2, s: 0, ...STAND, lean: -14, nk: [-14, 0, 0], L: [-0.3, 1.2, 0], R: [0.3, 1.2, 0], Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] },
+def('surya', { yaw: 65 }, [{ d: 1.8, s: 0, ...STAND, L: [-0.05, -0.36, 0.42], R: [0.05, -0.36, 0.42], Lp: [-1, -0.3, 0], Rp: [1, -0.3, 0], wr: [0, 3, 0.4] }, { d: 2, s: 0, ...STAND, lean: -14, nk: [-14, 0, 0], L: [-0.3, 1.2, 0], R: [0.3, 1.2, 0], Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] },
   { d: 2, s: 1, hip: [0, 1.93, -0.28], lean: 132, hb: 0.72, nk: [18, 0, 0], ...FL(0.4, 0.42, 0.22), Lp: [-1, 0, -0.4], Rp: [1, 0, -0.4] }, { d: 1.8, s: 2, ...PLANK }, { d: 2.2, s: 3, ...COBRA }, { d: 2, s: 3, ...V }]);
 // lying on the back: lean -90 = chest to the ceiling, head away along -z
 const BACK = { W: true, L: [-0.62, 0.16, -0.32], R: [0.62, 0.16, -0.32], Lp: [-1, 0, 0], Rp: [1, 0, 0], hb: 1, toe: 0 };
-def('leg_raise', { yaw: 75 }, [{ d: 1.3, s: 0, ...BACK, hip: [0, 0.34, 0], lean: -90, lf: [-0.16, 0.12, 1.87], rf: [0.16, 0.12, 1.87], footR: -8, airL: true, core: 0.6, Lk: [0, 1, 0.1], Rk: [0, 1, 0.1] }, { d: 0.5, s: 1, ...BACK, hip: [0, 0.34, 0], lean: -90, lf: [-0.16, 2.05, 0.02], rf: [0.16, 2.05, 0.02], footR: -8, airL: true, core: 0.9, Lk: [0, 0.1, -1], Rk: [0, 0.1, -1] }, { d: 1.7, s: 2, ...BACK, hip: [0, 0.34, 0], lean: -90, lf: [-0.16, 2.05, 0.02], rf: [0.16, 2.05, 0.02], footR: -8, airL: true, core: 1, Lk: [0, 0.1, -1], Rk: [0, 0.1, -1] }]);
+def('leg_raise', { yaw: 75, soft: 0.3 }, [{ d: 1.3, s: 0, ...BACK, hip: [0, 0.34, 0], lean: -90, lf: [-0.16, 0.12, 1.87], rf: [0.16, 0.12, 1.87], footR: -8, airL: true, core: 0.6, Lk: [0, 1, 0.1], Rk: [0, 1, 0.1] }, { d: 0.5, s: 1, ...BACK, hip: [0, 0.34, 0], lean: -90, lf: [-0.16, 1.66, 1.28], rf: [0.16, 1.66, 1.28], footR: -8, airL: true, core: 0.9, Lk: [0, 0.7, 0.7], Rk: [0, 0.7, 0.7] }, { d: 0.5, s: 1, ...BACK, hip: [0, 0.34, 0], lean: -90, lf: [-0.16, 2.05, 0.02], rf: [0.16, 2.05, 0.02], footR: -8, airL: true, core: 0.9, Lk: [0, 0.1, -1], Rk: [0, 0.1, -1] }, { d: 1.7, s: 2, ...BACK, hip: [0, 0.34, 0], lean: -90, lf: [-0.16, 2.05, 0.02], rf: [0.16, 2.05, 0.02], footR: -8, airL: true, core: 1, Lk: [0, 0.1, -1], Rk: [0, 0.1, -1] }, { d: 0.9, s: 2, ...BACK, hip: [0, 0.34, 0], lean: -90, lf: [-0.16, 1.66, 1.28], rf: [0.16, 1.66, 1.28], footR: -8, airL: true, core: 0.9, Lk: [0, 0.7, 0.7], Rk: [0, 0.7, 0.7] }]);
 def('hollow', { yaw: 75 }, [0, 0.03].map(b => ({ d: 1.6, s: 0, W: true, L: [-0.55, 0.62 + b, 0.35], R: [0.55, 0.62 + b, 0.35], Lp: [-1, 0, 0], Rp: [1, 0, 0], hip: [0, 0.34, 0], lean: -72, hb: 1.25, toe: 0, lf: [-0.16, 0.46 + b, 1.84], rf: [0.16, 0.46 + b, 1.84], footR: 20, airL: true, core: 1, Lk: [0, 1, 0.1], Rk: [0, 1, 0.1], nk: [14, 0, 0] })));
 const BR = { ...BACK, lf: [-0.28, 0, 0.92], rf: [0.28, 0, 0.92], Lk: [0, 1, 0.3], Rk: [0, 1, 0.3] };
 def('bridge', { yaw: 75 }, [{ d: 1, s: 0, ...BR, hip: [0, 0.34, 0.02], lean: -90 }, { d: 0.6, s: 1, ...BR, hip: [0, 1.0, 0.1], lean: -122, nk: [30, 0, 0], squeeze: 1 }, { d: 1.4, s: 2, ...BR, hip: [0, 1.0, 0.1], lean: -122, nk: [30, 0, 0], squeeze: 1 }]);
-def('side_plank', { yaw: 0 }, [0, 0.02].map(b => ({ d: 1.7, s: 0, W: true, hip: [0, 0.5 + b, 0], tilt: 71, hb: 1, R: [0.95, 0.09, 0.70], Rp: [0, -1, -0.5], L: [0.62, 2.1, 0], Lp: [-1, 0, 0], lf: [-1.86, 0.2, 0.02], rf: [-1.68, 0.0, -0.06], lh: 0, rh: 0, toe: 0, core: 1, Lk: [0, 0, 1], Rk: [0, 0, 1] })));
+def('side_plank', { yaw: 0 }, [0, 0.02].map(b => ({ d: 1.7, s: 0, W: true, hip: [0, 0.78 + b, 0], tilt: 74, tb: 1, hb: 1, R: [1.09, 0.09, 0.66], Rp: [0, -1, -0.3], L: [0.8, 2.66, 0.06], Lp: [-1, 0, 0], lf: [-1.86, 0.2, 0.02], rf: [-1.72, 0.0, -0.06], lh: 0, rh: 0, toe: 0, core: 1, Lk: [0, 0, 1], Rk: [0, 0, 1] })));
 def('skipping', { flow: true, yaw: 25 }, [{ d: 0.22, s: 0, ...both([0.72, -0.78, 0.22], null), hip: [0, 1.98, 0], lh: 0.3, rh: 0.3 }, { d: 0.22, s: 0, ...both([0.74, -0.74, 0.18], null), hip: [0, 2.22, 0], lf: [-0.2, 0.14, 0], rf: [0.2, 0.14, 0], lh: 0.8, rh: 0.8 }].map(k => ({ ...k, Lp: [-0.4, -0.3, -1], Rp: [0.4, -0.3, -1] })));
-const GUARD = { L: [-0.16, 0.02, 0.5], R: [0.2, -0.02, 0.42], Lp: [-0.4, -1, 0.1], Rp: [0.4, -1, 0.1], turn: 14 };
+const GUARD = { fist: true, L: [-0.2, 0.14, 0.66], R: [0.2, 0.08, 0.5], Lp: [-0.4, -1, 0.1], Rp: [0.4, -1, 0.1], turn: 14 };
 def('shadow_footwork', { yaw: 25, soft: 0.7, base: GUARD }, [{ d: 0.45, s: 0, hip: [0, 1.88, 0.1], lf: [-0.26, 0, 0.42], rf: [0.3, 0, -0.35], rh: 0.6 }, { d: 0.45, s: 0, hip: [0, 1.88, -0.2], lf: [-0.26, 0, 0.12], rf: [0.3, 0, -0.65], rh: 0.6 }, { d: 0.45, s: 1, hip: [0.3, 1.86, -0.05], lf: [-0.1, 0, 0.3], rf: [0.75, 0, -0.35], rh: 0.6 }, { d: 0.45, s: 1, hip: [-0.25, 1.86, -0.05], lf: [-0.68, 0, 0.3], rf: [0.05, 0, -0.35], rh: 0.6 }]);
 const arm = (z, y = -0.92) => [0.52, y, z];
 def('walk', { flow: true, yaw: 55 }, [{ d: 0.28, s: 0, lf: [-0.16, 0, 0.62], rf: [0.16, 0, -0.55], rh: 1, hip: [0, 1.92, 0], R: [0.42, -0.72, 0.6], L: [-0.56, -0.98, -0.42] }, { d: 0.28, s: 0, lf: [-0.16, 0, 0.05], rf: [0.16, 0.26, 0], rh: 0.6, hip: [-0.04, 2.02, 0], R: [0.56, -1, 0.1], L: [-0.56, -1, 0.1] },
   { d: 0.28, s: 0, lf: [-0.16, 0, -0.55], rf: [0.16, 0, 0.62], lh: 1, hip: [0, 1.92, 0], L: [-0.42, -0.72, 0.6], R: [0.56, -0.98, -0.42] }, { d: 0.28, s: 0, lf: [-0.16, 0.26, 0], rf: [0.16, 0, 0.05], lh: 0.6, hip: [0.04, 2.02, 0], L: [-0.56, -1, 0.1], R: [0.56, -1, 0.1] }]);
 // ---------------- warm-up and stretch ----------------
+const BK = { Lp: [-0.2, -0.3, -1], Rp: [0.2, -0.3, -1] };
 const WAIST = { L: [-0.5, -0.86, 0.06], R: [0.5, -0.86, 0.06], Lp: [-1, 0, -0.5], Rp: [1, 0, -0.5] };
 def('warm_neck', { yaw: 10, base: STAND }, [{ d: 1.5, s: 0, nk: [0, 0, 48] }, { d: 1, s: 0 }, { d: 1.5, s: 1, nk: [0, 0, -48] }, { d: 1, s: 1 }, { d: 1.5, s: 2, nk: [32, 0, 0] }, { d: 1.5, s: 2, nk: [-22, 0, 0] }]);
-def('warm_shoulder', { flow: true, yaw: 35, base: STAND }, wheel(8, (a, k) => ({ d: 0.45, s: k < 0.35 ? 0 : k < 0.7 ? 1 : 2, ...both([0.6 + 0.25 * Math.abs(Math.sin(a)), -1.05 * Math.cos(a), Math.sin(a) * (Math.sin(a) > 0 ? 0.95 : 0.55)], null, { Lp: [-0.6, -0.6, -0.5], Rp: [0.6, -0.6, -0.5] }) })));
+def('warm_shoulder', { flow: true, yaw: 35, base: STAND }, wheel(8, (a, k) => ({ d: 0.45, s: k < 0.35 ? 0 : k < 0.7 ? 1 : 2, ...both([0.6 + 0.42 * Math.max(0, -Math.sin(a)), -1.27 * Math.cos(a), Math.sin(a) * (Math.sin(a) > 0 ? 1.27 : 0.9)], null, { Lp: [-1, -0.15, -0.15], Rp: [1, -0.15, -0.15] }) })));
 def('warm_wrist', { flow: true, yaw: 30, base: { ...STAND, ...both([0.34, -0.3, 0.82], null, DOWN) } }, wheel(8, (a, k) => ({ d: 0.28, s: k < 0.5 ? 0 : 1, wr: [Math.sin(a) * 0.8, Math.cos(a) * 0.8, 0] })));
 def('warm_hip', { flow: true, yaw: 25, base: { ...WIDE, ...WAIST } }, wheel(8, (a, k) => ({ d: 0.4, s: k < 0.5 ? 0 : 1, hip: [Math.sin(a) * 0.2, 1.96, Math.cos(a) * 0.17], tilt: -Math.sin(a) * 10, lean: -Math.cos(a) * 10 })));
 def('warm_ankle', { yaw: 30, base: { ...STAND, ...WAIST } }, [...wheel(6, (a) => ({ d: 0.35, s: 0, hip: [-0.12, 2.0, 0], rf: [0.4 + Math.sin(a) * 0.05, 0, 0.12 + Math.cos(a) * 0.05], rh: 0.95 + 0.15 * Math.sin(a), rt: 8 + 14 * Math.cos(a) })), ...wheel(6, (a) => ({ d: 0.35, s: 1, hip: [0.12, 2.0, 0], lf: [-0.4 - Math.sin(a) * 0.05, 0, 0.12 + Math.cos(a) * 0.05], lh: 0.95 + 0.15 * Math.sin(a), lt: 8 + 14 * Math.cos(a) }))]);
 def('warm_arms', { flow: true, yaw: 20, base: STAND }, [{ d: 0.8, s: 0, ...both([1.55, 0, -0.12], null), Lp: [0, -1, -0.5], Rp: [0, -1, -0.5] }, { d: 0.8, s: 1, L: [0.3, 0.0, 0.78], R: [-0.3, -0.12, 0.66], Lp: [-1, -0.4, 0.5], Rp: [1, -0.4, 0.5] }]);
 const REACH = { L: [-0.22, 1.24, 0.02], R: [0.22, 1.24, 0.02], Lp: [-1, 0, 0.3], Rp: [1, 0, 0.3] };
 def('cool_stretch', { yaw: 20 }, [{ d: 1.8, s: 0, ...WIDE, ...REACH }, { d: 1.8, s: 1, ...WIDE, ...REACH, tilt: 24, hip: [-0.1, 1.99, 0] }, { d: 1.2, s: 0, ...WIDE, ...REACH }, { d: 1.8, s: 2, ...WIDE, ...REACH, tilt: -24, hip: [0.1, 1.99, 0] }, { d: 2, s: 3, hip: [0, 1.93, -0.28], lean: 128, hb: 0.72, nk: [18, 0, 0], W: true, L: [-0.3, 0.36, 0.42], R: [0.3, 0.36, 0.42] }]);
-def('mobility_flow', { yaw: 35 }, [{ d: 0.8, s: 0, ...WIDE, ...both([1.2, 0.5, -0.1], null) }, { d: 0.8, s: 0, ...WIDE, ...both([0.62, -1.05, -0.1], null) }, { d: 0.8, s: 1, ...WIDE, ...WAIST, hip: [0.18, 1.96, 0.05], tilt: -9 }, { d: 0.8, s: 1, ...WIDE, ...WAIST, hip: [-0.18, 1.96, 0.05], tilt: 9 },
-  { d: 2.4, s: 2, lf: [-0.46, 0, 0], rf: [0.46, 0, 0], toe: 28, hip: [0, 0.82, -0.42], lean: 30, nk: [-18, 0, 0], L: [-0.05, -0.42, 0.42], R: [0.05, -0.42, 0.42], Lp: [-1, -0.4, 0], Rp: [1, -0.4, 0], wr: [0, 0.7, 0] }, { d: 1.8, s: 3, ...WIDE, ...REACH }]);
+def('mobility_flow', { yaw: 35 }, [{ d: 0.8, s: 0, ...WIDE, ...both([1.2, 0.5, -0.1], null, BK) }, { d: 0.8, s: 0, ...WIDE, ...both([0.62, -1.05, -0.1], null, BK) }, { d: 0.8, s: 1, ...WIDE, ...WAIST, hip: [0.18, 1.96, 0.05], tilt: -9 }, { d: 0.8, s: 1, ...WIDE, ...WAIST, hip: [-0.18, 1.96, 0.05], tilt: 9 },
+  { d: 2.4, s: 2, lf: [-0.46, 0, 0], rf: [0.46, 0, 0], toe: 28, hip: [0, 0.82, -0.42], lean: 30, nk: [-18, 0, 0], L: [-0.05, -0.42, 0.42], R: [0.05, -0.42, 0.42], Lp: [-1, -0.4, 0], Rp: [1, -0.4, 0], wr: [0, 3, 0.4] }, { d: 1.8, s: 3, ...WIDE, ...REACH }]);
 
 export const MOTION = M3;
 export const cycle3 = (id) => M3[id].keys.reduce((a, k) => a + k.d, 0);
 
 // ---------------- joining the keys ----------------
-const NUM = { lean: 0, tilt: 0, turn: 0, lh: 0, rh: 0, core: 0, squeeze: 0, hb: 0.75, footR: 0, toe: 8 }, VEC = { hip: [0, 2.03, 0], nk: [0, 0, 0], lf: [-0.3, 0, 0], rf: [0.3, 0, 0], wr: [0, 0, 0], L: [-0.62, -1.08, 0.08], R: [0.62, -1.08, 0.08], Lp: [-0.55, -0.8, -0.35], Rp: [0.55, -0.8, -0.35], Lk: null, Rk: null, ul: null, ur: null, u: null };
+const NUM = { lean: 0, tilt: 0, turn: 0, lh: 0, rh: 0, core: 0, squeeze: 0, hb: 0.75, tb: 0.35, footR: 0, toe: 8 }, VEC = { hip: [0, 2.03, 0], nk: [0, 0, 0], lf: [-0.3, 0, 0], rf: [0.3, 0, 0], wr: [0, 0, 0], L: [-0.62, -1.08, 0.08], R: [0.62, -1.08, 0.08], Lp: [-0.55, -0.8, -0.35], Rp: [0.55, -0.8, -0.35], Lk: null, Rk: null, ul: null, ur: null, u: null };
 const cat = (a, b, c, d, t) => { const m1 = (c - a) / 2, m2 = (d - b) / 2, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * b + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * c + (t3 - t2) * m2; };
 export function keyAt(id, t) { // → { K: the pose in between, k: key index, step }
   const m = M3[id], ks = m.keys, n = ks.length, T = cycle3(id); let x = ((t % T) + T) % T, i = 0; while (x > ks[i].d && i < n - 1) { x -= ks[i].d; i++; }
@@ -191,6 +194,6 @@ export function keyAt(id, t) { // → { K: the pose in between, k: key index, st
   for (const k of ['lt', 'rt']) if (B[k] != null || C[k] != null) o[k] = f(K => K[k] ?? K.toe ?? 8);
   for (const k in VEC) if (B[k] || C[k]) o[k] = [0, 1, 2].map(j => f(K => (K[k] || VEC[k] || B[k] || C[k])[j]));
   // hands measured in the room on one side and from the chest on the other: body3d converts (W blends)
-  o.W = !!B.W; o.W2 = !!C.W; o.flat = B.flat || C.flat ? f(K => (K.flat ? 1 : 0)) : 0; o.airL = B.airL || C.airL; o.kneel = B.kneel; o.e = s; o.B = B; o.C = C;
+  o.W = !!B.W; o.W2 = !!C.W; o.flat = B.flat || C.flat ? f(K => (K.flat ? 1 : 0)) : 0; o.airL = B.airL || C.airL; o.bar = B.bar || C.bar; o.fist = B.fist && C.fist; o.kneel = B.kneel; o.e = s; o.B = B; o.C = C;
   return { K: o, k: i, step: e > 0.5 && !m.flow ? C.s : B.s };
 }
