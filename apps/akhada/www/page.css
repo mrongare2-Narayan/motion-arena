@@ -1,0 +1,7 @@
+@import url(app.css);
+main{max-width:680px;margin:0 auto;padding:14px 18px 60px}
+main p{margin:8px 0}main h1{font-size:32px;margin:10px 0 6px}main h2{margin-top:34px;font-size:24px}
+main ol,main ul{padding-left:24px;margin:8px 0}main li{margin:8px 0}
+figure{margin:18px 0}figure img,figure svg{display:block;width:100%;height:auto;border-radius:16px}figcaption{color:var(--mut);font-size:15px;margin-top:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+details{border-bottom:1px solid var(--line);padding:12px 0}summary{font-weight:700;font-size:19px;cursor:pointer;min-height:32px}
