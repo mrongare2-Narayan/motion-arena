@@ -64,7 +64,7 @@ try {
   sh(`pm revoke ${PKG} android.permission.CAMERA`); await sleep(1000); sh(`pm set-permission-flags ${PKG} android.permission.CAMERA user-set user-fixed`); sh(`am start -W -n ${PKG}/.MainActivity`); await connect(); await until('!!window.__ak', 30000, 'reopens');
   await click('.hero [data-start]'); await sleep(500); await click('[data-go="1"]'); await until(`!!document.querySelector('[data-perm]')`, 20000, 'camera refused → clear message with the timer option'); await sleep(1500); shot('9-denied');
 } catch (e) { if (e) ok(false, e.message); try { shot('error'); } catch (x) { } }
-let log = ''; try { log = sh('logcat -d'); } catch (e) { ok(false, 'the emulator itself stopped (see the step "Why the emulator stopped")'); console.log(lines.join('\n')); process.exit(1); } writeFileSync(`${dir}/logcat.txt`, log);
+let log = ''; try { log = sh('logcat -d'); } catch (e) { ok(false, 'the emulator itself stopped'); console.log(lines.join('\n')); process.exit(1); } writeFileSync(`${dir}/logcat.txt`, log);
 // Java crash, native crash (the WebView's graphics run inside the app process), "not responding", or killed by the system
 const bad = log.split('\n').filter(l => /FATAL EXCEPTION|Fatal signal|ANR in|Render process.*(crash|kill|gone)|lowmemorykiller.*akhada/i.test(l) || (/ActivityManager|ActivityTaskManager/.test(l) && /has died|Killing/.test(l) && l.includes(PKG) && !/from pid|force.?stop|permissions? revoked/i.test(l)));
 const dump = log.split('\n').filter(l => / F DEBUG /.test(l)).slice(0, 45);

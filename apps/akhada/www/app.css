@@ -25,6 +25,7 @@ a{color:var(--saf)}
 .btn.bad{background:#7a1f12;color:#ffe3d6}
 .btn+.btn{margin-top:10px}
 /* today */
+/* Page gradients here have two colours each: one with three or more colours crashed the graphics of the Android emulator (SwiftShader). */
 .hero{position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(#5a2615,#a2472a) top/100% 78.3% no-repeat #7d3018;padding:18px}
 .hero canvas{position:absolute;right:-6px;bottom:78px;width:190px;height:190px}
 .hero .t{position:relative;pointer-events:none;max-width:62%;min-height:172px}
