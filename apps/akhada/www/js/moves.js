@@ -35,12 +35,13 @@ const SWING360 = (tempo) => ({
 });
 
 // ---------------- the 12 core moves ----------------
+export const KEHOE = (what) => `S. D. Kehoe, "The Indian Club Exercise" (1866) – ${what}`; // see library2.js, clubs
 export const MOVES = {};
 const add = (o) => { MOVES[o.id] = { core: false, camera: true, view: 'front', lvl: 1, swing: false, reps: [8, 10, 12, 15], ...o }; };
 
 add({
   id: 'club_circle', core: true, name: 'Club circle (alternate)', hi: 'क्लब चक्कर (बारी-बारी)', icon: '🪵', eq: 'club', sec: ['clubs', 'uttar'], lvl: 1, swing: true,
-  pickHi: 'अब क्लब की जोड़ी उठाओ', standHi: 'कैमरे की तरफ़ मुँह करके खड़े हो। फ़ोन कमर की ऊँचाई पर, ढाई मीटर दूर।', view: 'front',
+  pickHi: 'अब क्लब की जोड़ी उठाओ। अंगूठा हैंडल पर सीधा रखो।', standHi: 'कैमरे की तरफ़ मुँह करके खड़े हो। फ़ोन कमर की ऊँचाई पर, ढाई मीटर दूर।', view: 'front',
   mus: { p: ['sideDelt', 'rearDelt', 'forearms'], s: ['traps', 'triceps', 'lats'], t: ['obliques', 'abs'] },
   breath: 'हाथ ऊपर जाए तो साँस लो, नीचे आए तो छोड़ो', easier: 'एक ही हाथ से, बिना क्लब के हवा में चक्कर', harder: 'दोनों हाथ लगातार, बिना रुके 20 चक्कर',
   tempo: 2.4, reps: [8, 10, 12, 16], perSide: true,
@@ -83,7 +84,7 @@ add({
 
 add({
   id: 'club_pendulum', core: true, name: 'Club front swing (pendulum)', hi: 'क्लब झूला (आगे-पीछे)', icon: '🪵', eq: 'club', sec: ['clubs', 'uttar'], lvl: 1, swing: true,
-  pickHi: 'अब क्लब की जोड़ी उठाओ', standHi: 'कैमरे की तरफ़ मुँह करके खड़े हो। हाथ सीधे, क्लब नीचे।', view: 'front',
+  pickHi: 'अब क्लब की जोड़ी उठाओ। अंगूठा हैंडल पर सीधा रखो।', standHi: 'कैमरे की तरफ़ मुँह करके खड़े हो। हाथ सीधे, क्लब नीचे।', view: 'front',
   mus: { p: ['frontDelt', 'forearms'], s: ['traps', 'sideDelt'], t: ['abs', 'lowerBack'] },
   breath: 'ऊपर जाते समय साँस लो, नीचे आते समय छोड़ो', easier: 'कंधे से नीचे तक ही झुलाओ', harder: 'एक-एक हाथ बारी-बारी, कंधे की ऊँचाई तक',
   tempo: 1.6, reps: [10, 12, 15, 20],
@@ -129,7 +130,7 @@ add({
 });
 
 add({
-  id: 'mudgar_alt', core: true, name: 'Mudgar alternate swing (pair)', hi: 'मुगदर जोड़ी – बारी-बारी स्विंग', icon: '🏏', eq: 'mudgar', sec: ['mudgar', 'uttar'], lvl: 3, swing: true, minWeek: 7, pair: true,
+  id: 'mudgar_alt', core: true, name: 'Mudgar alternate swing (pair)', hi: 'मुगदर जोड़ी – बारी-बारी स्विंग', icon: '🏏', eq: 'mudgar', sec: ['mudgar', 'uttar'], lvl: 3, swing: true, minWeek: 7, pair: true, source: KEHOE('Exercise 19, Inner Back Circle (there with clubs)'),
   pickHi: 'अब मुगदर की जोड़ी उठाओ। दोनों छाती के सामने सीधे।', standHi: 'कैमरे की तरफ़ मुँह करके, पैर कंधे से थोड़े ज़्यादा खुले।', view: 'front',
   mus: { p: ['lats', 'rearDelt', 'forearms', 'traps'], s: ['triceps', 'obliques', 'sideDelt'], t: ['abs', 'lowerBack'] },
   breath: 'मुगदर पीछे गिरे तो साँस लो, छाती पर लौटे तो छोड़ो', easier: 'एक मुगदर दोनों हाथ से (पिछला मूव)', harder: 'दोनों साथ (डबल स्विंग) – सिर्फ़ उस्ताद लेवल',

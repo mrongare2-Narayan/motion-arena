@@ -8,9 +8,9 @@ import { cycle3 } from './motion3.js';
 
 export const TIMER_SPEED = 0.8; // how fast the man on the screen moves during timer sets (session.js uses the same number)
 // swings counted as rotations, and how many of them one round of the 3D motion holds
-const ROT = { gada_360: 1, gada_1020: 2, flow_gada: 1, mudgar_single: 1, mudgar_alt: 2, mudgar_circle_in: 1, mudgar_circle_out: 1, mudgar_double: 1, club_circle: 2, club_mills: 2, club_front_circles: 1, club_side_circles: 1, club_parallel: 1, club_alt: 1, club_cast: 2, flow_clubs: 4, samtola_halo: 1, karla_shoulder: 2, karla_across: 1, karla_overhead: 1 };
+const ROT = { gada_360: 1, gada_1020: 2, flow_gada: 1, mudgar_single: 1, mudgar_alt: 2, mudgar_circle_in: 1, mudgar_circle_out: 1, mudgar_double: 1, club_circle: 2, club_mills: 2, club_front_circles: 1, club_side_circles: 2, club_parallel: 1, club_alt: 1, club_cast: 2, flow_clubs: 4, samtola_halo: 1, karla_shoulder: 2, karla_across: 1, karla_overhead: 1 };
 const PER_CYCLE = { ...ROT, gada_lunge: 2, samtola_lunge: 2, samtola_twist: 2, samtola_side_bend: 2, gada_pendulum: 1, mudgar_pendulum: 1 };
-const PAIR = ['mudgar_double', 'club_pendulum', 'club_front_circles', 'club_side_circles', 'club_parallel', 'club_alt']; // both pieces move together
+const PAIR = ['mudgar_double', 'club_pendulum', 'club_front_circles', 'club_parallel', 'club_alt']; // both pieces move together
 export const isRot = (id) => !!ROT[id];
 export const pieces = (id) => (PAIR.includes(id) ? 2 : 1);
 export const kgOf = (eq) => (eq && eq !== 'none' ? +(AK.kg || {})[eq] || 0 : 0);
