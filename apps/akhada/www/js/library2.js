@@ -3,7 +3,7 @@
 // mode – the Ustad shows the move and cues each step, and the screen says the camera is not judging it.
 // Karlakattai: only swing patterns described by a source we could cite are included, with plain English/Hindi
 // descriptions (no invented traditional names). Footwork could not be verified, so it is not included.
-import { MOVES, KEHOE } from './moves.js';
+import { MOVES, KEHOE, SAMCOURSE } from './moves.js';
 
 const ST = { ll: [4, -2], rl: [4, -2] }, STS = { ll: [2, -3], rl: [2, -3] }, WIDE = { ll: [9, -4], rl: [9, -4] };
 const VIS_ARMS = ['arms', 'torso'], VIS_ALL = ['arms', 'torso', 'legs'];
@@ -165,7 +165,7 @@ add({ id: 'mudgar_squat', name: 'Squat with mudgar', hi: 'मुगदर के
 // Checked against S. D. Kehoe, "The Indian Club Exercise" (1866, public domain, archive.org/details/indianclubexerci00kehorich).
 // Its names: front circle = across the front of the body, side circle = beside the body like a wheel (both with a straight arm),
 // back circle = behind the head with a bent arm, moulinet = a wrist circle with the elbow close. `source` is set only where the path matches the book's
-// text. Not in the book: pendulum, cast, and every two-hand mudgar, gada and samtola move.
+// text. Not in the book: pendulum, cast, and every two-hand mudgar, gada and samtola move (samtola: see below).
 const CLUB_T = (o) => timer({ eq: 'club', sec: ['clubs'], swing: true, pickHi: 'अब क्लब की जोड़ी उठाओ। अंगूठा हैंडल पर सीधा रखो।', standHi: 'कैमरे की तरफ़ मुँह करके खड़े हो', mus: { p: ['sideDelt', 'rearDelt', 'forearms'], s: ['traps', 'lats'], t: ['abs'] }, breath: 'ऊपर जाते समय साँस लो', ...o });
 CLUB_T({ id: 'club_front_circles', name: 'Club side circles (like a wheel)', hi: 'क्लब साइड चक्कर (पहिए जैसा)', icon: '🪵', lvl: 2, minWeek: 3, source: KEHOE('Exercise 8, Side Circles'), view: 'side', whyTimer: 'क्लब का गोला कैमरे की तरफ़ घूमता है – सामने से नहीं दिखता', easier: 'एक हाथ से', harder: 'बारी-बारी, लगातार',
   steps: [{ hi: 'हाथ सीधे, क्लब नीचे', en: 'Arms straight, clubs down' }, { hi: 'आगे से ऊपर', en: 'Forward and up' }, { hi: 'पीछे से नीचे', en: 'Back and down' }], mistakes: ['कोहनी मोड़ना', 'कमर पीछे झुकाना'],
@@ -192,7 +192,12 @@ timer({ id: 'flow_clubs', name: 'Club flow (big + back circles)', hi: 'क्ल
   frames: { front: [{ d: 0.55, ...ST, lw: [-0.55, 1.05], rw: [0.55, 1.05], eq: { al: 15, ar: 15 } }, { d: 0.55, ...ST, lw: [-0.55, 1.05], rw: [0.75, -0.95], eq: { al: 15, ar: 175 } }, { d: 0.6, ...ST, lw: [-0.55, 1.05], rw: [0.15, -0.35], rb: 'up', eq: { al: 15, ar: 340, backR: true } }, { d: 0.7, ...ST, lw: [-0.55, 1.05], rw: [1.35, 0.05], eq: { al: 15, ar: 95 } }] } });
 
 // ================= SAMTOLA =================
-add({ id: 'samtola_front_squat', name: 'Samtola front squat', hi: 'समतोला फ़्रंट स्क्वाट', icon: '🏋️', eq: 'samtola', sec: ['samtola'], lvl: 3, minWeek: 7, tempo: 2.6, reps: [6, 8, 10, 12],
+// Technique learned from the written lectures 1–8 of Mugdar House's samtola course (mugdarhouse.in/blogs/news, read 2026-12-28; their videos were not seen):
+// 1 swing and warm-ups, 2 back and front squat, 4 swing with squat, 5 swing with half squat, 6 clean and press, 7 biceps / triceps, 8 pull over.
+// `source` is set only where the lecture describes the movement. The words, order and drawings here are our own.
+// Lecture 3 (the swing carried on behind the body) is not clear enough in writing, so it is not included.
+// The low side swing and the twist are only NAMED in samtola plans we found (Mugdar House course list, thegreatindianworkout.com 6-week plan) – no `source`.
+add({ id: 'samtola_front_squat', name: 'Samtola front squat', hi: 'समतोला फ़्रंट स्क्वाट', icon: '🏋️', eq: 'samtola', sec: ['samtola'], lvl: 3, minWeek: 7, tempo: 2.6, reps: [6, 8, 10, 12], source: SAMCOURSE(2),
   pickHi: 'समतोला कंधों के सामने टिकाओ, कोहनी आगे', standHi: 'कैमरे की तरफ़ मुँह करके', mus: { p: ['quads', 'glutes'], s: ['abs', 'lowerBack'], t: ['frontDelt'] }, breath: 'नीचे साँस लो, ऊपर छोड़ो', easier: 'समतोला स्क्वाट (छाती पर)', harder: 'नीचे 2 सेकंड',
   steps: [{ hi: 'समतोला कंधों पर, कोहनी ऊपर', en: 'Samtola on the shoulders, elbows up' }, { hi: 'सीधे नीचे बैठो', en: 'Squat straight down' }],
   frames: SQUAT_FRAMES({ lw: [-0.38, -0.02], rw: [0.38, -0.02], lb: 'down', rb: 'down' }, { a: 90 }), det: SQUAT_DET() });
@@ -226,6 +231,43 @@ add({ id: 'samtola_side_bend', name: 'Samtola side bend (light)', hi: 'समत
       { id: 'b1', en: 'Bend to one side', hi: 'एक तरफ़ झुको', backT: 2.2, test: (m) => Math.abs(m.tilt) > 0.24, enter: (m, s, tr) => { tr.memo.dir = Math.sign(m.tilt); } },
       { id: 'b2', en: 'Other side', hi: 'दूसरी तरफ़', test: (m, s, tr) => Math.abs(m.tilt) > 0.24 && Math.sign(m.tilt) === -tr.memo.dir },
     ], faults: [{ id: 'fwd', sev: 1, en: "Don't lean forward", hi: 'आगे मत झुको, सिर्फ़ साइड', test: (m) => m.lean > 30 && m.view === 'side', part: [11, 12], arrow: () => [0, -1], at: 'sm' }] } });
+
+const SAM_T = (o) => timer({ icon: '🏋️', eq: 'samtola', sec: ['samtola'], pickHi: 'समतोला जांघों के सामने पकड़ो, हथेली नीचे की तरफ़', standHi: 'कैमरे की तरफ़ मुँह करके, पैर कंधे से थोड़े ज़्यादा खुले', ...o });
+const SAM_SW = (o) => SAM_T({ swing: true, whyTimer: 'समतोला सिर के पीछे से जाता है – हाथ छुपते हैं', breath: 'साँस मत रोको, लय में लेते रहो', ...o });
+const SF = (l, r, a, x) => ({ d: 0.7, ...WIDE, lw: l, rw: r, eq: { a }, ...x });
+const SAM_ROUND = [SF([0.3, 0.95], [0.75, 0.85], 80), SF([0.2, -0.3], [0.75, -0.4], 100), SF([-0.35, -0.42], [0.35, -0.42], 90, { lb: 'up', rb: 'up', eq: { a: 90, back: true } }), SF([-0.75, -0.4], [-0.2, -0.3], 80), SF([-0.75, 0.85], [-0.3, 0.95], 100)];
+const SAM_SQ = { d: 0.8, ll: [24, -44], rl: [24, -44], tf: 0.4, lw: [-0.35, 0.5], rw: [0.35, 0.5], eq: { a: 90 } };
+SAM_SW({ id: 'samtola_swing', name: 'Samtola traditional swing', hi: 'समतोला पारंपरिक स्विंग (कंधे से कंधे)', lvl: 2, minWeek: 3, source: SAMCOURSE(1), mus: { p: ['rearDelt', 'sideDelt', 'lats', 'traps'], s: ['obliques', 'triceps', 'forearms'], t: ['abs', 'glutes'] }, easier: 'समतोला हेलो, छोटा घेरा', harder: 'आधी बैठक के साथ स्विंग',
+  steps: [{ hi: 'एक तरफ़ नीचे हल्का झूला', en: 'Small swing low on one side' }, { hi: 'उसी कंधे के ऊपर से सिर के पीछे', en: 'Up over that shoulder, behind the head' }, { hi: 'दूसरे कंधे से आगे, नीचे लाकर रोको', en: 'Over the other shoulder, down and under control' }], mistakes: ['छाती आगे गिराना', 'कलाई मोड़ना', 'शुरू में ही पूरा घेरा ज़ोर से लगाना'],
+  frames: { front: [...SAM_ROUND, SAM_ROUND[3], SAM_ROUND[2], SAM_ROUND[1]] } });
+SAM_T({ id: 'samtola_side_swing', name: 'Samtola side swing (side to side)', hi: 'समतोला साइड स्विंग (इधर-उधर)', lvl: 2, minWeek: 3, swing: true, whyTimer: 'समतोला तेज़ी से शरीर के सामने घूमता है – गिनती पक्की नहीं', breath: 'ऊपर जाते समय साँस छोड़ो', mus: { p: ['obliques', 'glutes'], s: ['frontDelt', 'abs', 'forearms'], t: ['lowerBack', 'hamstrings'] }, easier: 'घुटने की ऊँचाई तक छोटा झूला', harder: 'कंधे की ऊँचाई तक, धीरे',
+  steps: [{ hi: 'बीच में नीचे, घुटने हल्के मुड़े', en: 'Low in the middle, knees soft' }, { hi: 'कूल्हे घुमाकर एक तरफ़ ऊपर', en: 'Turn the hips, swing up to one side' }, { hi: 'दूसरी तरफ़', en: 'To the other side' }], mistakes: ['सिर्फ़ कमर मरोड़ना, कूल्हे और एड़ी भी घुमाओ', 'हाथों से खींचना', 'कमर गोल करना'],
+  frames: { front: [SF([-0.35, 1.0], [0.35, 1.0], 90), SF([0.4, 0.5], [1.0, 0.3], 72), SF([-0.35, 1.0], [0.35, 1.0], 90), SF([-1.0, 0.3], [-0.4, 0.5], 108)] } });
+SAM_T({ id: 'samtola_overhead_sway', name: 'Samtola overhead side to side', hi: 'समतोला सिर के ऊपर, दाएँ-बाएँ', lvl: 2, minWeek: 3, source: SAMCOURSE('1, warm-up'), whyTimer: 'समतोला चेहरे के पास से जाता है – हाथ की गिनती पक्की नहीं', pickHi: 'हल्का समतोला सिर के ऊपर उठाओ, हथेली आगे की तरफ़', breath: 'नीचे लाते समय साँस लो, ऊपर जाते समय छोड़ो', mus: { p: ['lats', 'triceps'], s: ['sideDelt', 'obliques'], t: ['abs', 'traps'] }, easier: 'थोड़ा ही नीचे लाओ', harder: 'नीचे 1 सेकंड रोककर',
+  steps: [{ hi: 'सिर के ऊपर, हाथ V जैसे', en: 'Overhead, arms in a V' }, { hi: 'एक तरफ़ लाओ, कोहनी पसली की ओर', en: 'Down to one side, elbow towards the ribs' }, { hi: 'दूसरी तरफ़', en: 'To the other side' }], mistakes: ['हाथों का V खोलना-बंद करना', 'कलाई मोड़ना', 'कमर पीछे झुकाना'],
+  frames: { front: [SF([-0.45, -1.1], [0.45, -1.1], 90), SF([0.0, -1.05], [0.75, -0.45], 125), SF([-0.45, -1.1], [0.45, -1.1], 90), SF([-0.75, -0.45], [0.0, -1.05], 55)] } });
+SAM_SW({ id: 'samtola_swing_half', name: 'Samtola swing with half baithak', hi: 'समतोला स्विंग + आधी बैठक', lvl: 3, minWeek: 7, source: SAMCOURSE(5), mus: { p: ['rearDelt', 'sideDelt', 'quads', 'glutes'], s: ['lats', 'obliques', 'traps'], t: ['abs', 'forearms'] }, easier: 'समतोला पारंपरिक स्विंग', harder: 'पूरी बैठक के साथ स्विंग',
+  steps: [{ hi: 'कंधे के ऊपर से सिर के पीछे', en: 'Over the shoulder, behind the head' }, { hi: 'दूसरे कंधे से आगे', en: 'Forward over the other shoulder' }, { hi: 'उसी तरफ़ आधी बैठक', en: 'Half squat towards that side' }], mistakes: ['ज़बरदस्ती ज़्यादा नीचे जाना', 'घुटना अंदर गिरना', 'लय तोड़ना'],
+  frames: { front: [{ ...SAM_ROUND[0], ll: [14, -20], rl: [18, -30], tf: 0.7 }, ...SAM_ROUND.slice(1, 4), { ...SAM_ROUND[4], ll: [18, -30], rl: [14, -20], tf: 0.7 }, SAM_ROUND[3], SAM_ROUND[2], SAM_ROUND[1]] } });
+SAM_SW({ id: 'samtola_swing_squat', name: 'Samtola swing with squat', hi: 'समतोला स्विंग + पूरी बैठक', lvl: 3, minWeek: 7, source: SAMCOURSE(4), standHi: 'कैमरे की तरफ़ मुँह करके, पैर चौड़े और पंजे बाहर', mus: { p: ['quads', 'glutes', 'rearDelt', 'sideDelt'], s: ['adductors', 'lats', 'traps'], t: ['abs', 'lowerBack'] }, easier: 'आधी बैठक के साथ स्विंग', harder: 'नीचे 1 सेकंड रुककर',
+  steps: [{ hi: 'कंधे के ऊपर से सिर के पीछे', en: 'Over the shoulder, behind the head' }, { hi: 'समतोला सामने आते ही नीचे बैठो', en: 'Squat as it comes to the front' }, { hi: 'पैरों से उठो, स्विंग जारी', en: 'Rise with the legs, keep swinging' }], mistakes: ['घुटने अंदर गिरना', 'कमर से झुकना', 'स्विंग में जल्दबाज़ी'],
+  frames: { front: [...SAM_ROUND.slice(1, 4), SAM_SQ, SAM_ROUND[4], SAM_ROUND[3], SAM_ROUND[2], SAM_ROUND[1], SAM_SQ, SAM_ROUND[0]] } });
+SAM_T({ id: 'samtola_clean_press', name: 'Samtola clean and press', hi: 'समतोला क्लीन + प्रेस', lvl: 3, minWeek: 7, view: 'side', source: SAMCOURSE(6), whyTimer: 'तेज़ तकनीकी मूव – पहले कोच से सीखें, कैमरा नहीं परखता', standHi: 'साइड से खड़े हो', mus: { p: ['glutes', 'hamstrings', 'frontDelt', 'sideDelt'], s: ['quads', 'traps', 'triceps'], t: ['abs', 'forearms'] }, breath: 'उठाने से पहले साँस भरो, ऊपर धकेलते समय छोड़ो', easier: 'पहले सिर्फ़ क्लीन', harder: 'धीरे-धीरे नीचे लाओ',
+  steps: [{ hi: 'घुटने मोड़कर पैरों के सामने नीचे', en: 'Bend the knees, samtola low in front of the legs' }, { hi: 'पैरों से उठो, समतोला छाती तक', en: 'Rise with the legs, samtola to the chest' }, { hi: 'बिना रुके सिर के ऊपर', en: 'Straight on overhead' }], mistakes: ['घुटने सीधे अकड़ाकर रखना', 'कमर गोल', 'नीचे से ही कोहनी मोड़ना'],
+  frames: { side: [...MOVES.samtola_clean.frames.side, { d: 1.2, ...STS, lw: [0.02, -1.12], rw: [0.02, -1.12], eq: { a: 90 } }] } });
+add({ id: 'samtola_back_squat', name: 'Samtola back squat', hi: 'समतोला बैक स्क्वाट (कंधों के पीछे)', icon: '🏋️', eq: 'samtola', sec: ['samtola'], lvl: 2, minWeek: 3, tempo: 2.6, reps: [8, 10, 12, 15], source: SAMCOURSE(2),
+  pickHi: 'समतोला कंधों के पीछे टिकाओ, गर्दन पर नहीं', standHi: 'कैमरे की तरफ़ मुँह करके', mus: { p: ['quads', 'glutes'], s: ['hamstrings', 'adductors', 'lowerBack'], t: ['abs', 'calves'] }, breath: 'नीचे साँस लो, ऊपर छोड़ो', easier: 'समतोला स्क्वाट (छाती पर)', harder: 'नीचे 2 सेकंड',
+  steps: [{ hi: 'समतोला कंधों के पीछे, छाती ऊपर', en: 'Samtola behind the shoulders, chest up' }, { hi: 'पहले कूल्हे, फिर घुटने, नीचे बैठो', en: 'Hips first, then knees, squat down' }],
+  frames: SQUAT_FRAMES({ lw: [-0.5, -0.1], rw: [0.5, -0.1], lb: 'down', rb: 'down' }, { a: 90, back: true }), det: SQUAT_DET({ need: ['torso', 'legs'] }) }); // the hands are behind the shoulders
+SAM_T({ id: 'samtola_curl', name: 'Samtola biceps curl', hi: 'समतोला बाइसेप्स कर्ल', lvl: 2, minWeek: 3, view: 'side', source: SAMCOURSE(7), whyTimer: 'समतोला के गोले हाथ और कोहनी ढक लेते हैं', pickHi: 'समतोला जांघों के सामने पकड़ो, हथेली ऊपर की तरफ़', standHi: 'साइड से खड़े हो', mus: { p: ['biceps'], s: ['forearms'], t: ['abs', 'frontDelt'] }, breath: 'ऊपर लाते समय साँस छोड़ो', easier: 'आधी ऊँचाई तक', harder: '3 सेकंड में नीचे',
+  steps: [{ hi: 'हाथ नीचे, हथेली ऊपर की तरफ़', en: 'Arms down, palms up' }, { hi: 'सिर्फ़ कोहनी मोड़कर ऊपर', en: 'Bend only the elbows, lift' }, { hi: 'धीरे नीचे', en: 'Lower slowly' }], mistakes: ['कोहनी आगे ले जाना', 'शरीर झुलाना'],
+  frames: { side: [{ d: 1, ...STS, lw: [0.1, 1.08], rw: [0.1, 1.08], eq: { a: 90 } }, { d: 1, ...STS, lw: [0.42, 0.15], rw: [0.42, 0.15], lb: 'back', rb: 'back', eq: { a: 90 } }] } });
+SAM_T({ id: 'samtola_triceps', name: 'Samtola triceps (behind the head)', hi: 'समतोला ट्राइसेप्स (सिर के पीछे)', lvl: 3, minWeek: 7, view: 'side', source: SAMCOURSE(7), whyTimer: 'सिर के पीछे जाता है – हाथ छुपते हैं', pickHi: 'हल्का समतोला सिर के ऊपर उठाओ, हथेली आगे की तरफ़', standHi: 'साइड से खड़े हो', mus: { p: ['triceps'], s: ['frontDelt', 'traps'], t: ['abs'] }, breath: 'नीचे लाते समय साँस लो, ऊपर जाते समय छोड़ो', easier: 'थोड़ा ही नीचे लाओ', harder: '3 सेकंड में नीचे',
+  steps: [{ hi: 'सिर के ऊपर, हाथ सीधे', en: 'Overhead, arms straight' }, { hi: 'कोहनी मोड़कर सिर के पीछे', en: 'Bend the elbows, lower it behind the head' }], mistakes: ['कमर पीछे झुकाना', 'कोहनियाँ ज़बरदस्ती अंदर दबाना', 'सिर से टकराना, धीरे करो'],
+  frames: { side: [{ d: 1.1, ...STS, lw: [0.05, -1.12], rw: [0.05, -1.12], eq: { a: 90 } }, { d: 1.1, ...STS, lw: [-0.3, -0.45], rw: [-0.3, -0.45], lb: 'up', rb: 'up', eq: { a: 90 } }] } });
+SAM_T({ id: 'samtola_pullover', name: 'Samtola pull over (lying down)', hi: 'समतोला पुल ओवर (लेटकर)', lvl: 3, minWeek: 7, view: 'side', source: SAMCOURSE(8), whyTimer: 'पीठ के बल लेटकर – कैमरा शरीर नहीं पहचानता', pickHi: 'पीठ के बल लेटो, घुटने मोड़ो। हल्का समतोला छाती के ऊपर पकड़ो', standHi: 'पैर ज़मीन पर टिके, सिर के पीछे जगह खाली', mus: { p: ['lats', 'chest'], s: ['triceps', 'abs'], t: ['obliques'] }, breath: 'पीछे ले जाते समय साँस लो, वापस लाते समय छोड़ो', easier: 'कोहनी हल्की मोड़कर, थोड़ा ही पीछे', harder: 'पीछे 1 सेकंड रोककर',
+  steps: [{ hi: 'समतोला छाती के ऊपर, हाथ सीधे', en: 'Samtola above the chest, arms straight' }, { hi: 'धीरे सिर के पीछे, ज़मीन से ऊपर रोको', en: 'Slowly back over the head, stop above the floor' }, { hi: 'वापस छाती के ऊपर', en: 'Back above the chest' }], mistakes: ['कमर ज़मीन से उठाना', 'समतोला ज़मीन तक गिराना', 'भारी समतोला से शुरू करना'],
+  frames: { side: [{ d: 1.5, t: -90, ll: [150, -120], rl: [150, -120], lw: [0, -1.1], rw: [0, -1.1], eq: { a: 90 } }, { d: 1.5, t: -90, ll: [150, -120], rl: [150, -120], lw: [-1.0, -0.4], rw: [-1.0, -0.4], eq: { a: 90 } }] } });
 
 // ================= DESI BODYWEIGHT =================
 const D = MOVES.dand.det;
