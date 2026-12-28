@@ -28,10 +28,6 @@ jobs:
             apps/akhada/android/app/build/outputs/bundle/release/*.aab
             apps/akhada/android/app/build/outputs/apk/debug/*.apk
             apps/akhada/android/app/build/reports/lint-results-release.html
-      - run: |
-          sed -i 's/\${nameField(AK.name)}//' apps/akhada/www/js/app.js && git diff --stat && cd apps/akhada/android && gradle --no-daemon assembleDebug
-      - uses: actions/upload-artifact@v4
-        with: { name: akhada-noinput, path: apps/akhada/android/app/build/outputs/apk/debug/*.apk }
   device:
     needs: build
     runs-on: ubuntu-latest
@@ -43,21 +39,16 @@ jobs:
           - { api: 30, mode: old }
           - { api: 34, mode: full }
           - { api: 36, mode: full }
-          - { api: 34, mode: full, app: noinput, n: 1 }
-          - { api: 34, mode: full, app: noinput, n: 2 }
-          - { api: 34, mode: full, app: noinput, n: 3 }
-          - { api: 34, mode: full, app: noime, n: 1 }
-          - { api: 34, mode: full, app: noime, n: 2 }
           - { api: 34, mode: full, app: same, n: 1 }
           - { api: 34, mode: full, app: same, n: 2 }
+          - { api: 34, mode: full, app: same, n: 3 }
+          - { api: 34, mode: full, app: same, n: 4 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
         with: { name: akhada-app, path: out }
-      - uses: actions/download-artifact@v4
-        with: { name: akhada-noinput, path: outnoinput }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -71,9 +62,7 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
           pre-emulator-launch-script: grep -m1 'model name' /proc/cpuinfo; sudo apt-get update -q >/dev/null; sudo apt-get install -y -q gdb >/dev/null; (sh apps/akhada/test/crash.sh > /tmp/crash.txt 2>&1 &)
-          script: |
-            [ '${{ matrix.app }}' != noime ] || { adb shell settings put secure autofill_service null; adb shell ime list -s | xargs -n1 adb shell ime disable; }
-            timeout 420 node apps/akhada/test/device.mjs $(find out${{ matrix.app == 'noinput' && 'noinput' || '' }} -name '*debug.apk') shots ${{ matrix.mode }}
+          script: timeout 420 node apps/akhada/test/device.mjs $(find out -name '*debug.apk') shots ${{ matrix.mode }}
       - name: Why the emulator stopped
         if: failure()
         run: free -m; df -h /; sudo dmesg | grep -iE 'oom|out of memory|killed process|segfault|qemu|trap' | tail -20 || true; sleep 15; cat /tmp/crash.txt
