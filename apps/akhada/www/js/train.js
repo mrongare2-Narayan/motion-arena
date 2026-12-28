@@ -18,7 +18,17 @@ let ai = null, aiModel = null; // pose model, kept between workouts
 
 function fit() { const s = Math.min(innerWidth / W, innerHeight / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px'; }
 addEventListener('resize', fit);
-cv.addEventListener('click', (e) => { unlockAudio(); const r = cv.getBoundingClientRect(); ui.tap((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); });
+cv.addEventListener('click', (e) => { unlockAudio(); if (turned) { turned = false; return; } const r = cv.getBoundingClientRect(); ui.tap((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); });
+// a finger that slides over the picture turns the 3D coach; a short tap still presses buttons
+let hold = null, turned = false;
+cv.addEventListener('pointerdown', (e) => { turned = false; hold = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false }; });
+cv.addEventListener('pointermove', (e) => {
+  if (!hold || e.pointerId !== hold.id || !run || run.state !== 'play' || !run.game || !run.game.turn) return;
+  if (!hold.on && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < 12) return;
+  if (!hold.on) { hold.on = turned = true; try { cv.setPointerCapture(e.pointerId); } catch (x) { } }
+  const k = W / cv.clientWidth; run.game.turn((e.clientX - hold.x) * k, (e.clientY - hold.y) * k); hold.x = e.clientX; hold.y = e.clientY;
+});
+for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => { hold = null; });
 export const training = () => !!run;
 
 // opt: { plan, camera: true|false, onExit(done), onNoCamera(reason) }

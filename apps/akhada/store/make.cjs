@@ -8,7 +8,7 @@ const seed = (lang) => {
   const day = 86400000, S = (n, f) => ({ reps: n, target: n, form: f, good: n }), M = [['full', 'पूरा शरीर', ['baithak', 'dand', 'plank']], ['core', 'पेट और कमर', ['plank']], ['gada', 'गदा', ['gada_pendulum', 'gada_360', 'baithak']], ['desi', 'दंड-बैठक', ['baithak', 'dand']]];
   const sessions = [13, 12, 10, 9, 8, 7, 6, 5, 3, 1, 0].map((n, i) => { const [d, name, mv] = M[i % 4], t = new Date(Date.now() - n * day); return { d: `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`, t: +t, day: d, name, mins: 14 + i % 5, lv: 2, moves: Object.fromEntries(mv.map(k => [k, { sets: [S(10, 0.8 + i * 0.015), S(10, 0.8 + i * 0.015), S(10, 0.78 + i * 0.015)] }])) }; });
   sessions.forEach(s => { s.kg = { gada: 5, mudgar: 4 }; });
-  localStorage.setItem('akhada_app', JSON.stringify({ ok18: true, lang, level: 2, sessions, lvlAsk: 9, kg: { gada: 5, mudgar: 4 } }));
+  localStorage.setItem('akhada_app', JSON.stringify({ ok18: true, lang, level: 2, sessions, lvlAsk: 9, name: lang === 'en' ? 'Rahul' : 'राहुल', names: [lang === 'en' ? 'Rahul' : 'राहुल'], kg: { gada: 5, mudgar: 4 } }));
 };
 (async () => {
   fs.mkdirSync(out, { recursive: true }); await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/`, b = await chromium.launch();

@@ -16,6 +16,7 @@ Dand, baithak, gada and mudgar training. Your camera counts the reps, offline.
 • 60 से ज़्यादा मूव: दंड, बैठक, सपाटे, प्लैंक, गदा, मुगदर, क्लब (जोड़ी), समतोला
 • 10 तैयार कसरतें, 5 बिना किसी सामान के
 • 3D आदमी को उँगली से चारों तरफ़ घुमाओ, और देखो कि किस मांसपेशी पर ज़ोर पड़ता है: वह लाल होकर गरम दिखती है
+• कोच आपका नाम लेकर बोलता है, और बीच में आपकी लिखी जोश वाली लाइन भी
 • 4 लेवल: Beginner, Intermediate, Advanced, Expert
 • हिंदी या English: लिखा हुआ और आवाज़, दोनों
 • रोज़ का लॉग: कितने kg उठाए, कितने रोटेशन और रेप किए (सामान का वज़न आप लिखते हैं)
@@ -41,6 +42,7 @@ What is inside
 • 60+ moves: dand, baithak, sapate, plank, gada, mudgar, Indian clubs (jori), samtola
 • 10 ready workouts, 5 of them with no equipment
 • Turn the 3D man with your finger and see which muscles do the work: they glow red hot
+• The coach calls you by name and can say your own motivating lines
 • 4 levels: Beginner, Intermediate, Advanced, Expert
 • English or Hindi, for both the text and the voice
 • Daily log: kg moved, rotations and reps (you enter the weight of your own equipment)

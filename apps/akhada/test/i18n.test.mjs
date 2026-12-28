@@ -14,7 +14,7 @@ function scan(src, file) {
       if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
       if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i) + 2; continue; }
       if (c === '/' && /[(,=:&|!?{;]\s*$/.test(src.slice(Math.max(0, i - 6), i))) { let cls = false; i++; while (cls || src[i] !== '/') { if (src[i] === '\\') i++; else if (src[i] === '[') cls = true; else if (src[i] === ']') cls = false; i++; } i++; continue; }
-      if (c === "'" || c === '"') { const t = called(); let j = i + 1; while (src[j] !== c) j += src[j] === '\\' ? 2 : 1; const v = cook(src.slice(i + 1, j)); if (HI.test(v)) { if (t && v.includes('<')) pieces(v, k => (need(k), k)); else if (t) need(v); else ok(false, `${file}: not translated: ${v}`); } i = j + 1; continue; }
+      if (c === "'" || c === '"') { const t = called(); let j = i + 1; while (src[j] !== c) j += src[j] === '\\' ? 2 : 1; const v = cook(src.slice(i + 1, j)); if (HI.test(v) && [...v].length > 1) { /* single letters: the letter table in speech.js */ if (t && v.includes('<')) pieces(v, k => (need(k), k)); else if (t) need(v); else ok(false, `${file}: not translated: ${v}`); } i = j + 1; continue; }
       if (c === '`') {
         const t = tagged(), q = []; let s = ''; i++;
         while (src[i] !== '`') { if (src[i] === '\\') { s += src.slice(i, i + 2); i += 2; } else if (src[i] === '$' && src[i + 1] === '{') { q.push(cook(s)); s = ''; i += 2; code('}'); i++; } else s += src[i++]; }

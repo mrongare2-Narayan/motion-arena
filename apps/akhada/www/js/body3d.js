@@ -1,11 +1,11 @@
 // Akhada – the 3D man (WebGL): does every move, can be turned by hand, and the working muscles heat up.
 // One hidden WebGL canvas draws for the whole app; the picture is then copied into the 2D canvas that asked for it.
 // The glow is an ESTIMATE from the joint angles and the muscle list of the move. The camera does not measure muscles.
-import { makeRig, solve3, effort, add, app, mul, tr, norm, cross, mix, sub } from './rig.js';
+import { makeRig, solve3, effort, add, app, mul, tr, norm, cross, mix, sub, sliceArms, quat } from './rig.js';
 import { MOTION, keyAt, cycle3 } from './motion3.js';
 
 const FILE = new URL('../img/body3d.bin', import.meta.url).href, TAU = Math.PI * 2;
-let rig = null, mesh = null, gl = null, cv = null, P = null, failed = false; const waiting = [];
+let rig = null, mesh = null, gl = null, cv = null, P = null, failed = false, why = ''; const waiting = [];
 export const ready3d = () => !!mesh && !failed;
 export const wait3d = () => !mesh && !failed; // still loading (well under a second)
 export const on3d = (f) => { if (ready3d()) f(); else if (!failed) waiting.push(f); };
@@ -20,8 +20,8 @@ export async function load3d() {
     const pos = Float32Array.from(p, x => x / head.scale), fp = pos.slice(); hand.forEach((v, i) => { for (let c = 0; c < 3; c++) fp[v * 3 + c] = fist[i * 3 + c] / head.scale; });
     const idx = new Uint16Array(head.quads * 6); for (let i = 0; i < head.quads; i++) { const q = i * 4; idx.set([quads[q], quads[q + 1], quads[q + 2], quads[q], quads[q + 2], quads[q + 3]], i * 6); }
     const m = { head, N, pos, fp, idx, bi, bw, mi, mw, nor: normals(pos, idx) }; for (let v = head.eyes[0]; v < head.eyes[0] + head.eyes[1]; v++) m.mi[v * 4] = 200; // eyeballs
-    rig = makeRig(head); setup(m); mesh = m; waiting.splice(0).forEach(f => f());
-  } catch (e) { console.warn('3D body not available', e); failed = true; }
+    head.bones = sliceArms(m); rig = makeRig(head); setup(m); mesh = m; waiting.splice(0).forEach(f => f());
+  } catch (e) { console.warn('3D body not available', e); failed = true; why = String(e && e.message || e).slice(0, 80); }
 }
 function normals(p, idx) {
   const n = new Float32Array(p.length);
@@ -35,7 +35,7 @@ function normals(p, idx) {
 
 // ---------------- shaders ----------------
 const VS = `precision highp float;
-attribute vec3 aP, aF, aN; attribute vec4 aB, aW, aM, aH; uniform vec4 uB[75]; uniform vec4 uHeat[5]; uniform mat4 uVP; uniform float uFist, uFlat; uniform vec3 uSun;
+attribute vec3 aP, aF, aN; attribute vec4 aB, aW, aM, aH; uniform vec4 uB[66]; uniform vec4 uHeat[5]; uniform mat4 uVP; uniform float uFist, uFlat; uniform vec3 uSun;
 varying vec3 vN, vR, vW; varying float vH, vE;
 float heat(float i){ int k=int(i/4.0+0.01); float r=i-float(k)*4.0; vec4 h= k==0?uHeat[0]: k==1?uHeat[1]: k==2?uHeat[2]: k==3?uHeat[3]:uHeat[4]; return r<0.5?h.x: r<1.5?h.y: r<2.5?h.z:h.w; }
 void main(){
@@ -44,9 +44,12 @@ void main(){
   float leg = smoothstep(1.52,1.56,aP.y)*(1.0-smoothstep(2.18,2.2,aP.y))*(1.0-smoothstep(0.7,0.74,abs(aP.x)));
   p += aN*(h*0.022 + leg*mix(0.05,0.018,smoothstep(1.55,2.05,aP.y)));            // a working muscle swells a little; shorts stand off the skin
   if (aP.y < 0.3) p += aN*0.022;                                                  // shoes
-  vec4 v=vec4(p,1.0); vec3 q=vec3(0.0), n=vec3(0.0);
-  for(int i=0;i<4;i++){ float b = i==0?aB.x: i==1?aB.y: i==2?aB.z:aB.w; float w = i==0?aW.x: i==1?aW.y: i==2?aW.z:aW.w; int k=int(b+0.5)*3;
-    vec4 r0=uB[k], r1=uB[k+1], r2=uB[k+2]; q+=w*vec3(dot(r0,v),dot(r1,v),dot(r2,v)); n+=w*vec3(dot(r0.xyz,aN),dot(r1.xyz,aN),dot(r2.xyz,aN)); }
+  // dual quaternion skinning: joints turn like real ones and keep their thickness (plain matrix blending makes shoulders cave in)
+  vec4 qr=vec4(0.0), qd=vec4(0.0), q0=uB[int(aB.x+0.5)*2]; vec3 lin=vec3(0.0);
+  for(int i=0;i<4;i++){ float b = i==0?aB.x: i==1?aB.y: i==2?aB.z:aB.w; float w = i==0?aW.x: i==1?aW.y: i==2?aW.z:aW.w; int k=int(b+0.5)*2; vec4 a=uB[k], d=uB[k+1]; lin+=w*(p+2.0*cross(a.xyz,cross(a.xyz,p)+a.w*p)+2.0*(a.w*d.xyz-d.w*a.xyz+cross(a.xyz,d.xyz))); w*= dot(a,q0)<0.0?-1.0:1.0; qr+=w*a; qd+=w*d; }
+  float ql=1.0/length(qr); qr*=ql; qd*=ql;
+  vec3 q=p+2.0*cross(qr.xyz,cross(qr.xyz,p)+qr.w*p)+2.0*(qr.w*qd.xyz-qd.w*qr.xyz+cross(qr.xyz,qd.xyz)), n=aN+2.0*cross(qr.xyz,cross(qr.xyz,aN)+qr.w*aN);
+  q=mix(q,lin,smoothstep(2.2,2.5,aP.y)*(1.0-smoothstep(2.95,3.12,aP.y))*(1.0-smoothstep(0.50,0.62,abs(aP.x))));  // chest and armpit stretch flat when the arm goes up, instead of ballooning
   if (uFlat > 0.5) { q -= uSun*(q.y/uSun.y); q.y = 0.004; }
   vN=n; vW=q; gl_Position=uVP*vec4(q,1.0);
 }`;
@@ -98,7 +101,7 @@ function setup(m) {
     cv = document.createElement('canvas'); cv.width = cv.height = 16; gl = cv.getContext('webgl', { alpha: true, antialias: true, stencil: true, premultipliedAlpha: true }); if (!gl) throw new Error('no WebGL');
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = null; }); cv.addEventListener('webglcontextrestored', () => { try { setup(mesh); } catch (e) { failed = true; } });
   }
-  if (gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < 96) throw new Error('GPU too small');
+  if (gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < 90) throw new Error('GPU too small');
   P = { body: program(VS, FS), thing: program(VS2, FS2), b: { aP: vbuf(m.pos), aF: vbuf(m.fp), aN: vbuf(m.nor), aB: vbuf(m.bi), aW: vbuf(m.bw), aM: vbuf(m.mi), aH: vbuf(m.mw) }, idx: vbuf(m.idx, gl.ELEMENT_ARRAY_BUFFER), things: {} };
 }
 
@@ -191,8 +194,10 @@ export function render3d(w, h, o) {
   const B = P.body, T = P.thing, items = [...gear(o.eq, S), ...(o.prop ? [{ n: o.prop, m: [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]], prop: true }] : [])];
   const common = (p, flat) => { gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, C.VP); gl.uniform1f(p.u.uFlat, flat ? 1 : 0); gl.uniform3fv(p.u.uSun, SUN); gl.uniform3fv(p.u.uEye, C.eye); gl.uniform3fv(p.u.uRight, C.r); };
   const body = (flat) => {
-    common(B, flat); const u = new Float32Array(300); rig.bones.forEach((n, i) => { const { R, o: a, p } = S.M[n], q = app(R, a); for (let r = 0; r < 3; r++) u.set([R[r * 3], R[r * 3 + 1], R[r * 3 + 2], p[r] - q[r]], i * 12 + r * 4); });
-    gl.uniform4fv(B.u.uB, u); const ht = new Float32Array(20); mesh.head.muscles.forEach((m, i) => { ht[i] = (o.heat || {})[m] || 0; }); gl.uniform4fv(B.u.uHeat, ht); gl.uniform1f(B.u.uFist, o.eq && o.eq !== 'none' && !o.open ? 1 : (S.K.flat || 0) > 0.5 ? 0 : 0.3); gl.uniform1f(B.u.uT, o.t || 0); gl.uniform1f(B.u.uLook, 0);
+    common(B, flat); const u = new Float32Array(264); rig.bones.forEach((n, i) => { // bone → dual quaternion
+      const { R, o: a, p } = S.M[n], c = app(R, a), x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2], q = quat(R);
+      u.set(q, i * 8); u.set([0.5 * (x * q[3] + y * q[2] - z * q[1]), 0.5 * (-x * q[2] + y * q[3] + z * q[0]), 0.5 * (x * q[1] - y * q[0] + z * q[3]), -0.5 * (x * q[0] + y * q[1] + z * q[2])], i * 8 + 4); });
+    gl.uniform4fv(B.u.uB, u); const ht = new Float32Array(20); mesh.head.muscles.forEach((m, i) => { ht[i] = (o.heat || {})[m] || 0; }); gl.uniform4fv(B.u.uHeat, ht); gl.uniform1f(B.u.uFist, o.eq && o.eq !== 'none' && !o.open || S.K.fist ? 1 : (S.K.flat || 0) > 0.5 ? 0 : 0.3); gl.uniform1f(B.u.uT, o.t || 0); gl.uniform1f(B.u.uLook, 0);
     attr(B, 'aP', P.b.aP, 3); attr(B, 'aF', P.b.aF, 3); attr(B, 'aN', P.b.aN, 3); attr(B, 'aB', P.b.aB, 4, gl.UNSIGNED_BYTE); attr(B, 'aW', P.b.aW, 4, gl.UNSIGNED_BYTE, true); attr(B, 'aM', P.b.aM, 4, gl.UNSIGNED_BYTE); attr(B, 'aH', P.b.aH, 4, gl.UNSIGNED_BYTE, true);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, P.idx); gl.drawElements(gl.TRIANGLES, mesh.idx.length, gl.UNSIGNED_SHORT, 0); off(B);
   };
@@ -222,7 +227,7 @@ function trail(g, mv, t, R, x, y, k) {
   for (const a of Object.values(lines)) { let L = 0; for (let i = 1; i < a.length; i++) { const d = Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1]); L += d; g.strokeStyle = `rgba(255,190,90,${0.75 * (1 - i / a.length)})`; g.lineWidth = Math.max(1, 7 * (1 - i / a.length)); g.beginPath(); g.moveTo(...a[i - 1]); g.lineTo(...a[i]); g.stroke(); } }
   g.restore();
 }
-export const info3d = { yaw: (id) => MOTION[id].yaw, pose: (id, t) => pose3(id, t), cycle: cycle3, get rig() { return rig; }, bounds: boundsOf };
+export const info3d = { get why() { return why; },  yaw: (id) => MOTION[id].yaw, pose: (id, t) => pose3(id, t), cycle: cycle3, get rig() { return rig; }, bounds: boundsOf };
 
 // the standing man with a fixed heat per muscle (progress page, muscle list)
 export function drawStanding(g, x, y, w, h, k, heat, yaw, t, pitch) { if (!ready3d()) return false; const R = render3d(w * k, h * k, { S: solve3(rig, REST_POSE), eq: 'none', yaw, pitch, heat, t, floor: [0.45, 0.22, 0.12, 0.4] }); if (R) g.drawImage(R.canvas, 0, R.sy, R.w, R.h, x, y, w, h); return !!R; }

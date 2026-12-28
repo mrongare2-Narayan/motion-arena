@@ -70,14 +70,32 @@ for m in 'LR':
         a = a / np.linalg.norm(a); K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
         return np.eye(3) + np.sin(th) * K + (1 - np.cos(th)) * K @ K
     sgn = 1 if (rot(axis, 0.3) @ chain_dir) @ palm_n > chain_dir @ palm_n else -1
-    for f in range(1, 6):
+    curl = {}
+    def thumb_over(): # small search: base joint turns freely (up to about 60°), the other two only bend; the tip has to lie on the middle bones of the index and middle finger
+        h = [J(f'finger1-{j}.{m}____head') for j in (1, 2, 3)] + [J(f'finger1-3.{m}____tail')]; thick = np.linalg.norm(h[3] - h[2]) * 0.62
+        out = lambda q, f: q + (q - np.mean(curl[f], 0)) / np.linalg.norm(q - np.mean(curl[f], 0)) * thick
+        i2, i3 = (curl[2][1] + curl[2][2]) / 2, (curl[3][1] + curl[3][2]) / 2; tip = out(i2 * 0.45 + i3 * 0.55, 3); knuckle = out(i2, 2) - (i3 - i2) * 0.9
+        hinge = np.cross(h[1] - h[0], h[3] - h[2]); hinge = np.cross(h[2] - h[1], palm_n) if np.linalg.norm(hinge) < 1e-6 else hinge
+        def pose(p):
+            a = np.linalg.norm(p[:3]) + 1e-9; R1 = rot(p[:3] / a, a); ax = np.cos(p[5]) * hinge / np.linalg.norm(hinge) + np.sin(p[5]) * np.cross(hinge / np.linalg.norm(hinge), (h[2] - h[1]) / np.linalg.norm(h[2] - h[1])); R2, R3 = rot(ax, p[3]), rot(ax, p[4])
+            q1 = h[0] + R1 @ (h[1] - h[0]); q2 = q1 + R1 @ R2 @ (h[2] - h[1]); return (R1, R2, R3), q2, q2 + R1 @ R2 @ R3 @ (h[3] - h[2])
+        def cost(p): _, k, t = pose(p); L = thick; return ((t - tip) ** 2).sum() / L ** 2 + 0.5 * ((k - knuckle) ** 2).sum() / L ** 2 + 0.25 * (p[:3] ** 2).sum() + 0.1 * (p[3] ** 2 + p[4] ** 2) + 0.05 * p[5] ** 2 + 9 * max(0, np.linalg.norm(p[:3]) - 1.1) ** 2 + 9 * max(0, abs(p[3]) - 1) ** 2 + 9 * max(0, abs(p[4]) - 1.2) ** 2 + 9 * max(0, -p[3] * p[4])
+        rng = np.random.default_rng(1); best = np.full(6, 1e-3); c = cost(best); step = 0.5
+        for i in range(12000):
+            q = best + rng.normal(size=6) * step; d = cost(q)
+            if d < c: best, c = q, d
+            if i % 1500 == 1499: step *= 0.5
+        print('thumb', m, best.round(2), 'cost', round(c, 3)); return pose(best)[0]
+    for f in (2, 3, 4, 5, 1): # the thumb comes last: it closes over the curled fingers
+        if f == 1: TH = thumb_over()
         M = [np.eye(4)]
         for j in range(1, 4):
             h = J(f'finger{f}-{j}.{m}____head')
-            if f == 1: ax, th = np.cross(chain_dir, palm_n) * 0.4 + chain_dir / np.linalg.norm(chain_dir) * sgn * 0.0, (0.25, 0.45, 0.6)[j - 1]; ax = axis * sgn if np.linalg.norm(ax) < 1e-6 else axis * sgn
-            else: ax, th = axis * sgn, (1.15, 1.45, 0.95)[j - 1]
-            R = rot(ax, th); A = np.eye(4); A[:3, :3] = R; A[:3, 3] = h - R @ h
+            if f == 1: R = TH[j - 1]
+            else: R = rot(axis * sgn, (1.15, 1.45, 0.95)[j - 1])
+            A = np.eye(4); A[:3, :3] = R; A[:3, 3] = h - R @ h
             M.append(M[-1] @ A)
+        if f > 1: curl[f] = [(M[j] @ np.r_[J(f'finger{f}-{j}.{m}____head'), 1])[:3] for j in (1, 2, 3)] + [(M[3] @ np.r_[J(f'finger{f}-3.{m}____tail'), 1])[:3]]
         for j in range(1, 4):
             ids = [i for i, n in enumerate(bn) if n.startswith(f'finger{f}-{j}.{m}')]
             w = (np.isin(SI, ids) * SW).sum(1); k = w > 0
